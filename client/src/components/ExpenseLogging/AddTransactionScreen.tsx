@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   Banknote,
   CalendarDays,
-  ChevronDown,
   CreditCard,
-  SlidersHorizontal,
+  Plus,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useTelegram } from '../../context/TelegramContext';
@@ -19,7 +17,11 @@ import { useUIStore } from '../../stores/uiStore';
 import type { PaymentMethod, TransactionType } from '../../types/models';
 import { CategoryPicker } from './CategoryPicker';
 import { HashtagSelector } from './HashtagSelector';
-import { TactileNumpad, evaluateSimpleExpression } from './TactileNumpad';
+import { TactileNumpad, evaluateSimpleExpression, formatExpression } from './TactileNumpad';
+import { useBackButton } from '../../hooks/useBackButton';
+import { categoriesByUse, spendingStreak } from '../../utils/finance';
+import { formatInputDate } from '../../utils/date';
+import { formatDayCount } from '../../utils/translations';
 import { Segmented } from '../ui/Segmented';
 import { Sheet } from '../ui/Sheet';
 import { Chip } from '../ui/Chip';
@@ -28,7 +30,7 @@ export const AddTransactionScreen: React.FC = () => {
   const { addTransaction, updateTransaction } = useTransactionStore();
   const { categories, getCategoriesByType } = useCategoryStore();
   const { currencyConfig, formatAmount } = useSettingsStore();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const {
     isAddTransactionOpen,
     closeAddTransaction,
@@ -38,7 +40,7 @@ export const AddTransactionScreen: React.FC = () => {
     openManageCategories,
   } = useUIStore();
   const showToast = useToastStore((s) => s.show);
-  const { haptic, backButton } = useTelegram();
+  const { haptic } = useTelegram();
 
   const [type, setType] = useState<TransactionType>('expense');
   const [rawAmount, setRawAmount] = useState('0');
@@ -47,9 +49,17 @@ export const AddTransactionScreen: React.FC = () => {
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Card');
   const [dateOption, setDateOption] = useState<'today' | 'yesterday' | 'custom'>('today');
-  const [customDate, setCustomDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [showMore, setShowMore] = useState(false);
+  const [customDate, setCustomDate] = useState(() => formatInputDate());
+  const [isTyping, setIsTyping] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Same order as the picker, so the preselected category is always the first one in view
+  const defaultCategoryId = (forType: TransactionType) =>
+    categoriesByUse(
+      useCategoryStore.getState().categories,
+      useTransactionStore.getState().transactions,
+      forType,
+    )[0]?.id ?? null;
 
   useEffect(() => {
     if (!isAddTransactionOpen) return;
@@ -58,51 +68,52 @@ export const AddTransactionScreen: React.FC = () => {
     const nextType = editingTransaction?.type ?? prefillTemplate?.type ?? preselectedTransactionType;
     setType(nextType);
     setRawAmount(source ? String(source.amount) : '0');
-    setSelectedCategoryId(source?.category_id ?? getCategoriesByType(nextType)[0]?.id ?? null);
+    setSelectedCategoryId(source?.category_id ?? defaultCategoryId(nextType));
     setNote(source?.note ?? '');
     setHashtags(source?.hashtags ?? []);
     setPaymentMethod(source?.payment_method ?? 'Card');
-    setShowMore(false);
+    setIsTyping(false);
     setCustomDate(
       editingTransaction
-        ? new Date(editingTransaction.date).toISOString().slice(0, 10)
-        : new Date().toISOString().slice(0, 10),
+        ? formatInputDate(new Date(editingTransaction.date))
+        : formatInputDate(),
     );
     setDateOption(editingTransaction ? 'custom' : 'today');
-  }, [isAddTransactionOpen, editingTransaction, prefillTemplate, preselectedTransactionType, getCategoriesByType]);
+  }, [isAddTransactionOpen, editingTransaction, prefillTemplate, preselectedTransactionType]);
 
   useEffect(() => {
     const validCats = getCategoriesByType(type);
     if (!selectedCategoryId || !validCats.some((c) => c.id === selectedCategoryId)) {
-      setSelectedCategoryId(validCats[0]?.id ?? null);
+      setSelectedCategoryId(defaultCategoryId(type));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, categories]);
 
-  useEffect(() => {
-    if (!isAddTransactionOpen) return;
-    backButton.show();
-    const handleBack = () => closeAddTransaction();
-    backButton.onClick(handleBack);
-    return () => {
-      backButton.offClick(handleBack);
-      backButton.hide();
-    };
-  }, [isAddTransactionOpen, backButton, closeAddTransaction]);
+  useBackButton(isAddTransactionOpen, closeAddTransaction);
 
   const amount = evaluateSimpleExpression(rawAmount);
   const isIncome = type === 'income';
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (addAnother = false) => {
+    if (isSubmitting) return;
     if (amount <= 0) {
       haptic.notification('error');
       showToast(t('enter_amount'), 'error');
       return;
     }
 
-    const finalDate = new Date();
+    let finalDate = new Date();
     if (dateOption === 'yesterday') finalDate.setDate(finalDate.getDate() - 1);
-    else if (dateOption === 'custom') finalDate.setTime(new Date(`${customDate}T12:00:00`).getTime());
+    else if (dateOption === 'custom') {
+      const original = editingTransaction ? new Date(editingTransaction.date) : null;
+      if (original && formatInputDate(original) === customDate) {
+        // Day untouched: keep the original time of the entry
+        finalDate = original;
+      } else {
+        const [year, month, day] = customDate.split('-').map(Number);
+        finalDate.setFullYear(year, month - 1, day);
+      }
+    }
 
     setIsSubmitting(true);
     haptic.notification('success');
@@ -129,56 +140,69 @@ export const AddTransactionScreen: React.FC = () => {
           date: finalDate.toISOString(),
           payment_method: paymentMethod,
         });
-        showToast(isIncome ? t('income_added') : t('entry_saved'), 'success');
+        const { current } = spendingStreak(useTransactionStore.getState().transactions);
+        const saved = isIncome ? t('income_added') : t('expense_done');
+        showToast(
+          current > 1
+            ? `${saved}. ${formatDayCount(current, language)} ${t('streak_days_row')}!`
+            : saved,
+          'success',
+        );
 
         if (isIncome) {
           confetti({
             particleCount: 90,
             spread: 72,
             origin: { y: 0.62 },
-            colors: ['#0F9F7A', '#5EEAD4', '#6354E8', '#B9ADFF'],
+            colors: ['#FFCB37', '#1C55EE', '#34D399', '#F472B6'],
             disableForReducedMotion: true,
           });
         }
       }
-      closeAddTransaction();
+      if (addAnother) {
+        setRawAmount('0');
+        setNote('');
+        setHashtags([]);
+      } else {
+        closeAddTransaction();
+      }
     } catch (err) {
       console.error('Save failed:', err);
       haptic.notification('error');
-      showToast(t('no_results'), 'error');
+      showToast(t('save_failed'), 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const locale = language === 'ru' ? 'ru-RU' : 'en-US';
+  const display = formatExpression(rawAmount, locale);
+  const isExpression = /[+-]/.test(rawAmount);
+  const dateChip = (option: 'today' | 'yesterday') => (
+    <Chip
+      size="sm"
+      active={dateOption === option}
+      aria-pressed={dateOption === option}
+      onClick={() => {
+        haptic.selection();
+        setDateOption(option);
+      }}
+    >
+      {t(option)}
+    </Chip>
+  );
 
   return (
     <Sheet
       open={isAddTransactionOpen}
       onClose={closeAddTransaction}
       title={editingTransaction ? t('edit_transaction_title') : t('new_transaction')}
-      subtitle={`${currencyConfig.code} · ${currencyConfig.name}`}
-      footer={
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={amount <= 0 || isSubmitting}
-          className={`pressable w-full rounded-2xl py-3.5 font-display text-[13px] font-bold text-white shadow-glow disabled:opacity-40 ${
-            isIncome
-              ? 'bg-gradient-to-r from-mint to-emerald-500'
-              : 'bg-gradient-to-r from-accent to-accent-2'
-          }`}
-        >
-          {isSubmitting
-            ? t('saving')
-            : `${editingTransaction ? t('update_transaction') : isIncome ? t('save_income') : t('save_expense')} · ${formatAmount(amount)}`}
-        </button>
-      }
-    >
-      <div className="space-y-4 pb-1">
+      header={
         <Segmented
+          className="flex-1"
           options={[
-            { value: 'expense', label: t('expense'), icon: <ArrowUpRight size={13} /> },
-            { value: 'income', label: t('income'), icon: <ArrowDownLeft size={13} /> },
+            { value: 'expense', label: t('expense'), icon: <ArrowUpRight size={17} strokeWidth={2.6} /> },
+            { value: 'income', label: t('income'), icon: <ArrowDownLeft size={17} strokeWidth={2.6} /> },
           ]}
           value={type}
           onChange={(next) => {
@@ -188,31 +212,57 @@ export const AddTransactionScreen: React.FC = () => {
           accent={isIncome ? 'var(--mint)' : 'var(--coral)'}
           ariaLabel={t('filter_type')}
         />
-
-        <div
-          className={`relative overflow-hidden rounded-3xl border p-4 text-center ${
-            isIncome ? 'border-mint/25 bg-mint-soft' : 'border-coral/20 bg-coral-soft'
-          }`}
-        >
-          <p className="eyebrow">{t('amount')}</p>
-          <div className="mt-1 flex items-baseline justify-center gap-1.5">
-            <span
-              className={`font-display text-lg font-bold ${isIncome ? 'text-mint' : 'text-coral'}`}
-            >
-              {isIncome ? '+' : '−'} {currencyConfig.symbol}
-            </span>
-            <span className="font-mono text-[34px] font-bold leading-none tracking-tight text-ink">
-              {rawAmount}
-            </span>
+      }
+      footer={
+        // While a note is typed the system keyboard takes this place
+        isTyping ? undefined : (
+          <div className="space-y-3">
+            <TactileNumpad value={rawAmount} onChange={setRawAmount} />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSubmit()}
+                disabled={amount <= 0 || isSubmitting}
+                className="pressable min-h-14 min-w-0 flex-1 rounded-[20px] bg-sun px-3 text-base font-bold text-sun-ink disabled:opacity-50"
+              >
+                {isSubmitting
+                  ? t('saving')
+                  : editingTransaction
+                    ? t('update_transaction')
+                    : amount > 0
+                      ? `${t('save')} ${formatAmount(amount)}`
+                      : t('enter_amount')}
+              </button>
+              {!editingTransaction && (
+                <button
+                  type="button"
+                  onClick={() => void handleSubmit(true)}
+                  disabled={amount <= 0 || isSubmitting}
+                  aria-label={t('save_and_more')}
+                  title={t('save_and_more')}
+                  className="pressable flex min-h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-panel-inset text-ink disabled:opacity-50"
+                >
+                  <Plus size={24} strokeWidth={2.6} />
+                </button>
+              )}
+            </div>
           </div>
-          {(rawAmount.includes('+') || rawAmount.includes('-')) && (
-            <p className="mt-1.5 font-mono text-[10px] font-semibold text-muted">
-              = {formatAmount(amount)}
-            </p>
-          )}
+        )
+      }
+    >
+      <div className="space-y-3 pb-1">
+        <div className="flex min-h-[72px] flex-col items-center justify-center text-center">
+          <p
+            className={`max-w-full break-words font-extrabold leading-none tracking-tight ${amount > 0 ? 'text-ink' : 'text-faint'}`}
+            style={{ fontSize: display.length > 14 ? 28 : display.length > 9 ? 38 : 50 }}
+            aria-live="polite"
+            aria-label={`${t('amount')}: ${formatAmount(amount)}`}
+          >
+            {display}
+            <span className="ml-1.5 text-[0.6em] text-muted">{currencyConfig.symbol}</span>
+          </p>
+          {isExpression && <p className="mt-1.5 text-sm text-muted">= {formatAmount(amount)}</p>}
         </div>
-
-        <TactileNumpad value={rawAmount} onChange={setRawAmount} onSubmit={handleSubmit} />
 
         <CategoryPicker
           selectedCategoryId={selectedCategoryId}
@@ -224,118 +274,65 @@ export const AddTransactionScreen: React.FC = () => {
           }}
         />
 
+        <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
+          {dateChip('today')}
+          {dateChip('yesterday')}
+          <label
+            className={`relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${
+              dateOption === 'custom' ? 'bg-accent text-white' : 'bg-panel-inset text-ink-soft'
+            }`}
+          >
+            <CalendarDays size={16} />
+            {dateOption === 'custom'
+              ? new Date(`${customDate}T12:00:00`).toLocaleDateString(locale, {
+                  day: 'numeric',
+                  month: 'short',
+                })
+              : t('date')}
+            <input
+              type="date"
+              value={customDate}
+              aria-label={t('date')}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker?.();
+                } catch {
+                  // The browser opens its own picker
+                }
+              }}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setCustomDate(e.target.value);
+                setDateOption('custom');
+              }}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
+          {(['Card', 'Cash'] as const).map((method) => (
+            <Chip
+              key={method}
+              size="sm"
+              active={paymentMethod === method}
+              aria-pressed={paymentMethod === method}
+              icon={method === 'Card' ? <CreditCard size={16} /> : <Banknote size={16} />}
+              onClick={() => {
+                haptic.selection();
+                setPaymentMethod(method);
+              }}
+              className={method === 'Card' ? 'ml-2' : ''}
+            >
+              {t(method === 'Card' ? 'card' : 'cash')}
+            </Chip>
+          ))}
+        </div>
+
         <HashtagSelector
           note={note}
           onChangeNote={setNote}
           tags={hashtags}
           onChangeTags={setHashtags}
+          onFocusChange={setIsTyping}
         />
-
-        <button
-          type="button"
-          onClick={() => {
-            haptic.selection();
-            setShowMore((v) => !v);
-          }}
-          className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel-inset px-3.5 py-2.5 text-[11px] font-bold text-muted"
-        >
-          <span className="flex items-center gap-1.5">
-            <SlidersHorizontal size={13} />
-            {showMore ? t('less_options') : t('more_options')}
-          </span>
-          <ChevronDown
-            size={14}
-            className={`transition-transform duration-200 ${showMore ? 'rotate-180' : ''}`}
-          />
-        </button>
-
-        <AnimatePresence initial={false}>
-          {showMore && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden"
-            >
-              <div className="space-y-3">
-                <div>
-                  <p className="eyebrow mb-2">{t('payment_method')}</p>
-                  <div className="flex gap-2">
-                    <Chip
-                      active={paymentMethod === 'Card'}
-                      accent="var(--accent)"
-                      icon={<CreditCard size={13} />}
-                      onClick={() => {
-                        haptic.selection();
-                        setPaymentMethod('Card');
-                      }}
-                      className="flex-1 justify-center py-2"
-                    >
-                      {t('card')}
-                    </Chip>
-                    <Chip
-                      active={paymentMethod === 'Cash'}
-                      accent="var(--accent)"
-                      icon={<Banknote size={13} />}
-                      onClick={() => {
-                        haptic.selection();
-                        setPaymentMethod('Cash');
-                      }}
-                      className="flex-1 justify-center py-2"
-                    >
-                      {t('cash')}
-                    </Chip>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="eyebrow mb-2">{t('date_filter')}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Chip
-                      active={dateOption === 'today'}
-                      accent="var(--accent)"
-                      onClick={() => {
-                        haptic.selection();
-                        setDateOption('today');
-                      }}
-                    >
-                      {t('today')}
-                    </Chip>
-                    <Chip
-                      active={dateOption === 'yesterday'}
-                      accent="var(--accent)"
-                      onClick={() => {
-                        haptic.selection();
-                        setDateOption('yesterday');
-                      }}
-                    >
-                      {t('yesterday')}
-                    </Chip>
-                    <label
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
-                        dateOption === 'custom'
-                          ? 'border-transparent bg-accent text-white'
-                          : 'border-line bg-panel-inset text-muted'
-                      }`}
-                    >
-                      <CalendarDays size={12} />
-                      <input
-                        type="date"
-                        value={customDate}
-                        onChange={(e) => {
-                          setCustomDate(e.target.value);
-                          setDateOption('custom');
-                        }}
-                        className="w-[6.9rem] bg-transparent text-[10px] font-bold text-inherit outline-none"
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </Sheet>
   );

@@ -1,43 +1,57 @@
-import { Settings2 } from 'lucide-react';
-import { useTelegram } from '../../context/TelegramContext';
-import { useSettingsStore, useTranslation } from '../../stores/settingsStore';
+import { useMemo } from 'react';
+import { useTranslation } from '../../stores/settingsStore';
+import { useTransactionStore } from '../../stores/transactionStore';
 import { useUIStore } from '../../stores/uiStore';
+import { formatTransactionCount } from '../../utils/translations';
+import { BalanceHero } from '../Balance/BalanceHero';
+import { MonthSwitcher } from '../ui/MonthSwitcher';
+import { Sky } from './Sky';
 
 export function Header() {
-  const { user, haptic } = useTelegram();
-  const currency = useSettingsStore((s) => s.currency);
-  const openSettings = useUIStore((s) => s.openSettings);
-  const { t } = useTranslation();
+  const activeTab = useUIStore((s) => s.activeTab);
+  const viewMonth = useUIStore((s) => s.viewMonth);
+  const setViewMonth = useUIStore((s) => s.setViewMonth);
+  const filters = useUIStore((s) => s.filters);
+  const transactions = useTransactionStore((s) => s.transactions);
+  const getFilteredTransactions = useTransactionStore((s) => s.getFilteredTransactions);
+  const { t, language } = useTranslation();
+  const historyCount = useMemo(
+    () => (activeTab === 'history' ? getFilteredTransactions(filters).length : 0),
+    // transactions is included so the count refreshes when the store changes
+    [activeTab, filters, transactions, getFilteredTransactions],
+  );
+
+  if (activeTab === 'history' || activeTab === 'plan' || activeTab === 'analytics') {
+    return (
+      <Sky compact>
+        <h1 className="sky-title mt-6">
+          {t(
+            activeTab === 'history'
+              ? 'all_activity'
+              : activeTab === 'plan'
+                ? 'plan'
+                : 'analytics',
+          )}
+        </h1>
+        {activeTab === 'analytics' ? (
+          <MonthSwitcher
+            value={viewMonth}
+            onChange={setViewMonth}
+            language={language}
+            tone="dark"
+            className="mt-3"
+          />
+        ) : (
+          <p className="mt-2 text-[15px] leading-snug text-hero-muted">
+            {activeTab === 'history' ? formatTransactionCount(historyCount, language) : t('plan_sub')}
+          </p>
+        )}
+      </Sky>
+    );
+  }
   return (
-    <header className="app-header safe-top">
-      <div className="app-header-inner">
-        <div className="flex items-center gap-2.5">
-          <span className="vault-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="font-display text-[23px] font-semibold tracking-[-1px]">
-            vault<span className="text-accent">.</span>
-          </span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="currency-label">{currency}</span>
-          <button
-            type="button"
-            onClick={() => {
-              haptic.selection();
-              openSettings();
-            }}
-            className="profile-button"
-            aria-label={`${t('settings')} · ${user.first_name}`}
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">{`${user.first_name?.[0] ?? 'V'}${user.last_name?.[0] ?? ''}`}</span>
-            <Settings2 size={16} className="text-muted" />
-          </button>
-        </div>
-      </div>
-    </header>
+    <Sky>
+      <BalanceHero />
+    </Sky>
   );
 }

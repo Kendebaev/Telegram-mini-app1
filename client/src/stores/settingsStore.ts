@@ -156,7 +156,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     formatAmount: (amount: number, showSign = false): string => {
       const { currencyConfig, language } = get();
       const absAmount = Math.abs(amount).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', {
-        minimumFractionDigits: 2,
+        // Whole sums read faster without a ",00" tail
+        minimumFractionDigits: Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2,
         maximumFractionDigits: 2,
       });
 

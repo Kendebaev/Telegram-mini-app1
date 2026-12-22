@@ -29,11 +29,11 @@ export function Segmented<T extends string>({
   const rawId = useId().replace(/:/g, '');
   const layoutId = `segment-${rawId}`;
 
-  const sizeClass = size === 'sm' ? 'py-1.5 text-[11px]' : 'py-2.5 text-xs';
+  const sizeClass = size === 'sm' ? 'min-h-10 text-sm' : 'min-h-11 text-[15px]';
 
   return (
     <div
-      className={`relative flex items-center gap-1 rounded-2xl border border-line bg-panel-inset p-1 ${className}`}
+      className={`relative flex items-center gap-1 rounded-2xl bg-panel-inset p-1 ${className}`}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -56,7 +56,6 @@ export function Segmented<T extends string>({
                 className="absolute inset-0 rounded-xl"
                 style={{
                   backgroundColor: accent,
-                  boxShadow: `0 10px 25px -12px ${accent}`,
                 }}
                 transition={{ type: 'spring', stiffness: 520, damping: 42 }}
               />

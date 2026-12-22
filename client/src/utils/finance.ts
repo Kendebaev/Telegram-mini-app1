@@ -495,6 +495,24 @@ export function recentTemplates(txns: Transaction[], limit = 6): QuickTemplate[]
   return templates;
 }
 
+/** Categories of one type, the most used in the last 90 days first; unused ones keep their own order. */
+export function categoriesByUse(
+  categories: Category[],
+  txns: Transaction[],
+  type: TransactionType,
+  now: Date = new Date(),
+): Category[] {
+  const since = now.getTime() - 90 * DAY_MS;
+  const uses = new Map<string, number>();
+  for (const tx of txns) {
+    if (tx.type !== type || !tx.category_id || new Date(tx.date).getTime() < since) continue;
+    uses.set(tx.category_id, (uses.get(tx.category_id) ?? 0) + 1);
+  }
+  return categories
+    .filter((c) => c.type === type)
+    .sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || a.order - b.order);
+}
+
 /* --------------------------------- history -------------------------------- */
 
 export interface DayGroup {

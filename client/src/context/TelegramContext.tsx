@@ -61,9 +61,11 @@ export const TelegramProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const stored = localStorage.getItem('vault_theme_mode');
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
     const legacy = localStorage.getItem('vault_theme');
-    return legacy === 'light' ? 'light' : 'dark';
+    return legacy === 'light' || legacy === 'dark' ? legacy : 'system';
   });
-  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>('dark');
+  const [colorScheme, setColorScheme] = useState<'light' | 'dark'>(() =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
   const [themeParams, setThemeParams] = useState<TelegramThemeParams>({});
   const [user, setUser] = useState<TelegramWebAppUser>(DEFAULT_MOCK_USER);
 
@@ -84,7 +86,9 @@ export const TelegramProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (mode === 'dark') return 'dark';
     if (mode === 'light') return 'light';
     const tg = window.Telegram?.WebApp;
-    if (tg?.colorScheme) return tg.colorScheme;
+    // Outside Telegram the SDK always reports "light", so only trust it inside a real client
+    const insideTelegram = Boolean(tg?.initData || (tg?.platform && tg.platform !== 'unknown'));
+    if (insideTelegram && tg?.colorScheme) return tg.colorScheme;
     if (typeof window !== 'undefined' && window.matchMedia) {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
@@ -93,14 +97,16 @@ export const TelegramProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const syncTelegramNativeHeader = (isDark: boolean) => {
     const tg = window.Telegram?.WebApp;
-    const colorHex = isDark ? '#111714' : '#f5f6f3';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colorHex);
+    // The header continues the sky; the background continues the page below it
+    const headerHex = isDark ? '#17164a' : '#1652f0';
+    const backgroundHex = isDark ? '#121219' : '#ffffff';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', headerHex);
     try {
       if (tg?.setHeaderColor) {
-        tg.setHeaderColor(colorHex);
+        tg.setHeaderColor(headerHex);
       }
       if (tg?.setBackgroundColor) {
-        tg.setBackgroundColor(colorHex);
+        tg.setBackgroundColor(backgroundHex);
       }
     } catch (e) {
       // Ignored if older version

@@ -6,15 +6,11 @@ import { useTranslation } from '../../stores/settingsStore';
 interface TactileNumpadProps {
   value: string;
   onChange: (newValue: string) => void;
-  onSubmit?: () => void;
 }
 
-const keyBase =
-  'flex h-[50px] items-center justify-center rounded-2xl border border-line bg-panel-inset font-display text-lg font-semibold text-ink transition-all active:scale-[0.94] active:bg-accent-soft';
-
-export const TactileNumpad: React.FC<TactileNumpadProps> = ({ value, onChange, onSubmit }) => {
+export const TactileNumpad: React.FC<TactileNumpadProps> = ({ value, onChange }) => {
   const { haptic } = useTelegram();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const deleteTimerRef = useRef<number | null>(null);
 
   const handleKeyPress = (char: string) => {
@@ -58,6 +54,14 @@ export const TactileNumpad: React.FC<TactileNumpadProps> = ({ value, onChange, o
     }
   };
 
+  const handleThousand = () => {
+    const segment = value.split(/[+-]/).pop() ?? '';
+    // Nothing to multiply yet, or already typing the cents
+    if (!Number(segment) || segment.includes('.') || segment.length > 9) return;
+    haptic.impact('light');
+    onChange(`${value}000`);
+  };
+
   const handleDelete = () => {
     haptic.impact('medium');
     if (!value || value === '0') return;
@@ -90,32 +94,19 @@ export const TactileNumpad: React.FC<TactileNumpadProps> = ({ value, onChange, o
 
   const isExpression = value.includes('+') || value.includes('-');
   const digit = (n: string) => (
-    <button key={n} type="button" onClick={() => handleKeyPress(n)} className={keyBase}>
+    <button key={n} type="button" onClick={() => handleKeyPress(n)}>
       {n}
+    </button>
+  );
+  const operator = (char: '+' | '-', label: string) => (
+    <button type="button" className="is-op" onClick={() => handleKeyPress(char)}>
+      {label}
     </button>
   );
 
   return (
-    <div className="grid w-full grid-cols-4 gap-2">
+    <div className="pad">
       {['1', '2', '3'].map(digit)}
-      <button
-        type="button"
-        onClick={() => handleKeyPress('+')}
-        className={`${keyBase} border-accent/25 bg-accent-soft text-accent`}
-      >
-        +
-      </button>
-
-      {['4', '5', '6'].map(digit)}
-      <button
-        type="button"
-        onClick={() => handleKeyPress('-')}
-        className={`${keyBase} border-accent/25 bg-accent-soft text-accent`}
-      >
-        −
-      </button>
-
-      {['7', '8', '9'].map(digit)}
       <button
         type="button"
         onClick={handleDelete}
@@ -124,38 +115,43 @@ export const TactileNumpad: React.FC<TactileNumpadProps> = ({ value, onChange, o
         onMouseDown={startHold}
         onMouseUp={endHold}
         onMouseLeave={endHold}
-        aria-label={t('delete')}
-        className={`${keyBase} border-coral/25 bg-coral-soft text-coral`}
+        aria-label={t('erase')}
       >
-        <Delete size={20} />
+        <Delete size={24} />
       </button>
-
-      <button type="button" onClick={() => handleKeyPress('.')} className={keyBase}>
-        .
+      {['4', '5', '6'].map(digit)}
+      {operator('+', '+')}
+      {['7', '8', '9'].map(digit)}
+      {operator('-', '−')}
+      <button type="button" onClick={() => handleKeyPress('.')}>
+        {language === 'ru' ? ',' : '.'}
       </button>
       {digit('0')}
-      <button
-        type="button"
-        onClick={handleClearAll}
-        className={`${keyBase} text-[11px] font-bold uppercase tracking-wider text-faint`}
-      >
-        C
+      <button type="button" onClick={handleThousand}>
+        000
       </button>
-      <button
-        type="button"
-        onClick={isExpression ? handleEvaluate : onSubmit}
-        aria-label={t('done')}
-        className="flex h-[50px] items-center justify-center rounded-2xl bg-gradient-to-tr from-accent to-accent-2 text-white shadow-glow transition-all active:scale-[0.94]"
-      >
-        {isExpression ? (
-          <Equal size={20} strokeWidth={2.6} />
-        ) : (
-          <span className="text-[11px] font-bold uppercase tracking-wider">OK</span>
-        )}
-      </button>
+      {isExpression ? (
+        <button type="button" className="is-op" onClick={handleEvaluate} aria-label={t('calculate')}>
+          <Equal size={24} strokeWidth={2.6} />
+        </button>
+      ) : (
+        <button type="button" onClick={handleClearAll} aria-label={t('clear_amount')}>
+          C
+        </button>
+      )}
     </div>
   );
 };
+
+/** "12500+300.5" as "12 500 + 300,5" for display. */
+export function formatExpression(expr: string, locale: string): string {
+  return expr.replace(/\d+(\.\d*)?/g, (number) => {
+    const [whole, fraction] = number.split('.');
+    const decimal = locale.startsWith('ru') ? ',' : '.';
+    const grouped = Number(whole).toLocaleString(locale);
+    return fraction === undefined ? grouped : `${grouped}${decimal}${fraction}`;
+  }).replace(/([+-])(?=.)|([+-])$/g, (sign) => ` ${sign === '-' ? '−' : '+'} `).trimEnd();
+}
 
 export function evaluateSimpleExpression(expr: string): number {
   if (!expr) return 0;

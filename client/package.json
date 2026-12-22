@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
     "@tanstack/react-virtual": "^3.14.13",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",

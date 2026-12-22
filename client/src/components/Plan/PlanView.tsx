@@ -43,12 +43,17 @@ import { Sheet } from '../ui/Sheet';
 import { Surface } from '../ui/Surface';
 
 const GOAL_ICONS = ['Target', 'Plane', 'Home', 'Car', 'GraduationCap', 'HeartPulse', 'Laptop', 'Gift'];
-const GOAL_COLORS = ['#8B7CFF', '#0F9F7A', '#DD4B65', '#B8860B', '#38BDF8', '#F472B6'];
+const GOAL_COLORS = ['#A78BFA', '#34D399', '#FB7185', '#FBBF24', '#38BDF8', '#F472B6'];
 
 type SheetMode = 'budget' | 'limit' | 'goal' | 'bill' | 'contribute' | null;
 
 const inputClass =
-  'w-full rounded-2xl border border-line bg-panel-inset px-3.5 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-accent/40 focus:outline-none';
+  'h-12 w-full rounded-2xl bg-panel-inset px-4 text-[13px] text-ink placeholder:text-faint focus:border-accent/40 focus:outline-none';
+
+function niceStep(value: number) {
+  const base = 10 ** Math.floor(Math.log10(Math.max(value, 10)));
+  return Math.max(1, Math.round(value / base)) * base;
+}
 
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
   label,
@@ -58,7 +63,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
   <label className="block">
     <span className="mb-1.5 flex items-baseline justify-between">
       <span className="eyebrow">{label}</span>
-      {hint && <span className="text-[9px] text-faint">{hint}</span>}
+      {hint && <span className="text-xs text-faint">{hint}</span>}
     </span>
     {children}
   </label>
@@ -138,6 +143,9 @@ export const PlanView: React.FC = () => {
   });
   const [contributeGoalId, setContributeGoalId] = useState<string | null>(null);
   const [contributeDraft, setContributeDraft] = useState('');
+  // Round top-ups that fit the goal: 1/50, 1/20 and 1/10 of the target
+  const contributeTarget = goals.find((g) => g.id === contributeGoalId)?.target ?? 0;
+  const contributeSteps = [50, 20, 10].map((part) => niceStep(contributeTarget / part));
   const [payingId, setPayingId] = useState<string | null>(null);
 
   const openBudget = () => {
@@ -266,26 +274,14 @@ export const PlanView: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
     >
-      <div className="page-heading">
-        <p className="eyebrow">{t('plan')}</p>
-        <h1>
-          {t('plan_title')}
-        </h1>
-        <p className="mt-2 text-sm text-muted">{t('plan_sub')}</p>
-      </div>
-
       {/* Budget */}
       <Surface className="relative overflow-hidden p-4">
-        <div
-          className="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-accent/10 blur-2xl"
-          aria-hidden="true"
-        />
         <div className="relative flex items-center justify-between">
           <p className="eyebrow">{t('monthly_budget')}</p>
           <button
             type="button"
             onClick={openBudget}
-            className="pressable flex items-center gap-1 rounded-full border border-line bg-panel-inset px-2.5 py-1 text-[10px] font-bold text-ink"
+            className="pressable flex items-center gap-1 rounded-full border border-line bg-panel-inset px-2.5 py-1 text-xs font-bold text-ink"
           >
             {t('edit_budget')}
             <ChevronRight size={11} />
@@ -310,9 +306,9 @@ export const PlanView: React.FC = () => {
                 <p className="font-display text-[22px] font-bold leading-none text-ink">
                   {formatAmount(Math.abs(snap.remaining))}
                 </p>
-                <p className="mt-1 text-[10px] text-faint">{t(snap.remaining < 0 ? 'budget_exceeded' : 'left_to_spend')}</p>
+                <p className="mt-1 text-xs text-faint">{t(snap.remaining < 0 ? 'budget_exceeded' : 'left_to_spend')}</p>
               </div>
-              <div className="flex items-center gap-2 text-[10px]">
+              <div className="flex items-center gap-2 text-xs">
                 <span className="rounded-full bg-panel-inset px-2 py-0.5 font-semibold text-muted">
                   {t('spent_label')} {formatAmount(snap.spent)}
                 </span>
@@ -320,14 +316,14 @@ export const PlanView: React.FC = () => {
                   {formatAmount(snap.budget)}
                 </span>
               </div>
-              <p className="text-[10px] text-muted">
+              <p className="text-xs text-muted">
                 {formatAmount(snap.perDaySafe)} {t('per_day')} ·{' '}
                 <span className={snap.status === 'over' ? 'text-coral' : 'text-mint'}>
                   {snap.status === 'over' ? t('over_pace') : t('on_track')}
                 </span>
               </p>
               {!monthlyBudget && (
-                <p className="flex items-center gap-1 text-[9px] font-bold text-accent">
+                <p className="flex items-center gap-1 text-xs font-bold text-accent">
                   <Sparkles size={10} />
                   {t('use_suggested')}: {formatAmount(suggested)}
                 </p>
@@ -340,13 +336,13 @@ export const PlanView: React.FC = () => {
               <Target size={20} />
             </span>
             <div className="flex-1">
-              <p className="text-[11px] font-bold text-ink">{t('no_budget_title')}</p>
-              <p className="text-[10px] text-faint">{t('no_budget_sub')}</p>
+              <p className="text-[13px] font-bold text-ink">{t('no_budget_title')}</p>
+              <p className="text-xs text-faint">{t('no_budget_sub')}</p>
             </div>
             <button
               type="button"
               onClick={openBudget}
-              className="pressable shrink-0 rounded-full bg-accent px-3 py-1.5 text-[10px] font-bold text-white"
+              className="pressable shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-white"
             >
               {t('set_budget')}
             </button>
@@ -374,28 +370,28 @@ export const PlanView: React.FC = () => {
             />
           </Surface>
         ) : (
-          <Surface padded={false} className="divide-y divide-line/70 px-4 py-1">
+          <Surface padded={false} className="divide-y divide-line px-4 py-1">
             {limits.map(({ id, limit, cat, spend }) => {
               const ratio = limit > 0 ? spend / limit : 0;
               const over = spend > limit;
               const color = cat?.color ?? 'var(--accent)';
               return (
                 <div key={id} className="flex items-center gap-3 py-3">
-                  <IconTile icon={cat?.icon ?? 'CircleDashed'} color={color} size={34} />
+                  <IconTile icon={cat?.icon ?? 'CircleDashed'} color={color} size={44} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-[11px] font-bold text-ink">
+                    <div>
+                      <p className="truncate text-[15px] font-bold text-ink">
                         {cat ? getLocalizedCategoryName(cat.name, language) : t('expense')}
                       </p>
                       <p
-                        className={`shrink-0 font-mono text-[10px] font-bold ${
+                        className={`mt-0.5 text-[13px] font-semibold ${
                           over ? 'text-coral' : 'text-muted'
                         }`}
                       >
                         {formatAmount(spend)} / {formatAmount(limit)}
                       </p>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-panel-inset">
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-panel-inset">
                       <motion.div
                         className="h-full rounded-full"
                         style={{ backgroundColor: over ? 'var(--coral)' : color }}
@@ -409,9 +405,9 @@ export const PlanView: React.FC = () => {
                     type="button"
                     onClick={() => openLimit(id)}
                     aria-label={t('edit')}
-                    className="pressable flex h-7 w-7 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-ink"
+                    className="pressable flex h-10 w-10 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-ink"
                   >
-                    <ChevronRight size={14} />
+                    <ChevronRight size={18} />
                   </button>
                   <button
                     type="button"
@@ -421,9 +417,9 @@ export const PlanView: React.FC = () => {
                       showToast(t('remove'), 'default');
                     }}
                     aria-label={t('remove')}
-                    className="pressable flex h-7 w-7 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-coral"
+                    className="pressable flex h-10 w-10 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-coral"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={17} />
                   </button>
                 </div>
               );
@@ -453,7 +449,7 @@ export const PlanView: React.FC = () => {
           </Surface>
         ) : (
           <>
-            <div className="mb-2 flex items-center justify-between rounded-2xl border border-line bg-panel-inset px-3 py-2 text-[10px] text-muted">
+            <div className="mb-2 flex items-center justify-between rounded-2xl border border-line bg-panel-inset px-3 py-2 text-xs text-muted">
               <span>
                 {t('saved_label')} <strong className="text-ink">{formatAmount(goalsSaved)}</strong>
               </span>
@@ -481,18 +477,18 @@ export const PlanView: React.FC = () => {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <p className="truncate text-[12px] font-bold text-ink">{goal.name}</p>
+                          <p className="truncate text-[13px] font-bold text-ink">{goal.name}</p>
                           {completed && (
-                            <span className="rounded-full bg-mint-soft px-1.5 py-0.5 text-[8px] font-bold text-mint">
+                            <span className="rounded-full bg-mint-soft px-1.5 py-0.5 text-xs font-bold text-mint">
                               {t('completed')}
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 font-mono text-[10px] text-muted">
+                        <p className="mt-0.5 tabular-nums text-xs text-muted">
                           {formatAmount(goal.saved)}{' '}
                           <span className="text-faint">/ {formatAmount(goal.target)}</span>
                         </p>
-                        <div className="mt-1 flex items-center gap-2 text-[9px] text-faint">
+                        <div className="mt-1 flex items-center gap-2 text-xs text-faint">
                           {goal.deadline && (
                             <span className="inline-flex items-center gap-1">
                               <CalendarClock size={10} />
@@ -510,7 +506,7 @@ export const PlanView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openContribute(goal.id)}
-                          className="pressable flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-[9px] font-bold text-accent"
+                          className="pressable flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
                         >
                           <Plus size={11} />
                           {t('add_funds')}
@@ -524,9 +520,9 @@ export const PlanView: React.FC = () => {
                             }
                           }}
                           aria-label={t('delete')}
-                          className="pressable text-faint hover:text-coral"
+                          className="pressable -mb-2 -mr-2 flex h-10 w-10 items-center justify-center text-faint hover:text-coral"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={17} />
                         </button>
                       </div>
                     </div>
@@ -559,23 +555,23 @@ export const PlanView: React.FC = () => {
           </Surface>
         ) : (
           <>
-            <div className="mb-2 flex items-center justify-between rounded-2xl border border-line bg-panel-inset px-3 py-2 text-[10px] text-muted">
+            <div className="mb-2 flex items-center justify-between rounded-2xl border border-line bg-panel-inset px-3 py-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <CircleDollarSign size={12} className="text-accent" />
                 {t('monthly_commitments')}
               </span>
-              <strong className="font-mono text-ink">
+              <strong className="tabular-nums text-ink">
                 {formatAmount(billsTotal)}
-                <span className="font-body text-[9px] text-faint">{t('per_month')}</span>
+                <span className="font-body text-xs text-faint">{t('per_month')}</span>
               </strong>
             </div>
-            <Surface padded={false} className="divide-y divide-line/70 px-4 py-1">
+            <Surface padded={false} className="divide-y divide-line px-4 py-1">
               {upcoming.map(({ bill, daysLeft, paid }) => (
                 <div key={bill.id} className="flex items-center gap-3 py-3">
                   <IconTile icon={bill.icon} color={bill.color} size={36} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-bold text-ink">{bill.name}</p>
-                    <p className="text-[10px] text-faint">
+                    <p className="truncate text-[13px] font-bold text-ink">{bill.name}</p>
+                    <p className="text-xs text-faint">
                       {paid
                         ? t('paid')
                         : daysLeft <= 0
@@ -585,7 +581,7 @@ export const PlanView: React.FC = () => {
                       {formatDayLabel(billDueDate(bill, now), locale)}
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] font-bold text-ink">
+                  <span className="tabular-nums text-[13px] font-bold text-ink">
                     {formatAmount(bill.amount)}
                   </span>
                   <button
@@ -593,13 +589,13 @@ export const PlanView: React.FC = () => {
                     onClick={() => void handlePayBill(bill.id, bill.name)}
                     disabled={paid || payingId === bill.id}
                     aria-label={t('mark_paid')}
-                    className={`pressable flex h-7 w-7 items-center justify-center rounded-full border ${
+                    className={`pressable flex h-10 w-10 items-center justify-center rounded-full border ${
                       paid
                         ? 'border-mint/30 bg-mint-soft text-mint'
                         : 'border-line bg-panel-inset text-muted hover:text-mint'
                     } disabled:opacity-60`}
                   >
-                    <Check size={13} />
+                    <Check size={18} />
                   </button>
                   <button
                     type="button"
@@ -610,9 +606,9 @@ export const PlanView: React.FC = () => {
                       }
                     }}
                     aria-label={t('delete')}
-                    className="pressable flex h-7 w-7 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-coral"
+                    className="pressable flex h-10 w-10 items-center justify-center rounded-full bg-panel-inset text-faint hover:text-coral"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={17} />
                   </button>
                 </div>
               ))}
@@ -632,14 +628,14 @@ export const PlanView: React.FC = () => {
             <button
               type="button"
               onClick={closeSheet}
-              className="pressable flex-1 rounded-2xl border border-line bg-panel-inset py-3 text-[12px] font-bold text-muted"
+              className="pressable flex-1 rounded-2xl border border-line bg-panel-inset py-3 text-[13px] font-bold text-muted"
             >
               {t('cancel')}
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="pressable flex-[1.6] rounded-2xl bg-gradient-to-r from-accent to-accent-2 py-3 text-[12px] font-bold text-white shadow-glow"
+              className="pressable flex-[1.6] rounded-2xl bg-gradient-to-r from-accent to-accent-2 py-3 text-[13px] font-bold text-white shadow-glow"
             >
               {t('save')}
             </button>
@@ -651,7 +647,7 @@ export const PlanView: React.FC = () => {
             <>
               <Field label={t('monthly_budget')} hint={`${t('suggested')}: ${formatAmount(suggested)}`}>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs text-faint">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 tabular-nums text-xs text-faint">
                     {useSettingsStore.getState().currencyConfig.symbol}
                   </span>
                   <input
@@ -661,7 +657,7 @@ export const PlanView: React.FC = () => {
                     value={budgetDraft}
                     onChange={(e) => setBudgetDraft(e.target.value)}
                     placeholder="0"
-                    className={`${inputClass} pl-8 font-mono`}
+                    className={`${inputClass} pl-8 tabular-nums`}
                   />
                 </div>
               </Field>
@@ -676,7 +672,7 @@ export const PlanView: React.FC = () => {
                   {t('use_suggested')} · {formatAmount(suggested)}
                 </Chip>
               )}
-              <p className="text-[10px] leading-relaxed text-faint">{t('no_budget_sub')}</p>
+              <p className="text-xs leading-relaxed text-faint">{t('no_budget_sub')}</p>
             </>
           )}
 
@@ -686,7 +682,6 @@ export const PlanView: React.FC = () => {
                 selectedCategoryId={limitCategoryId}
                 onSelectCategory={setLimitCategoryId}
                 type="expense"
-                onOpenManageCategories={() => undefined}
               />
               <Field label={t('limit')}>
                 <input
@@ -696,7 +691,7 @@ export const PlanView: React.FC = () => {
                   value={limitDraft}
                   onChange={(e) => setLimitDraft(e.target.value)}
                   placeholder="0"
-                  className={`${inputClass} font-mono`}
+                  className={`${inputClass} tabular-nums`}
                 />
               </Field>
             </>
@@ -720,7 +715,7 @@ export const PlanView: React.FC = () => {
                   value={goalDraft.target}
                   onChange={(e) => setGoalDraft({ ...goalDraft, target: e.target.value })}
                   placeholder="0"
-                  className={`${inputClass} font-mono`}
+                  className={`${inputClass} tabular-nums`}
                 />
               </Field>
               <Field label={t('target_date')} hint={t('optional')}>
@@ -781,7 +776,7 @@ export const PlanView: React.FC = () => {
                 <input
                   value={billDraft.name}
                   onChange={(e) => setBillDraft({ ...billDraft, name: e.target.value })}
-                  placeholder="Netflix, Rent..."
+                  placeholder={t('bill_name')}
                   className={inputClass}
                 />
               </Field>
@@ -794,7 +789,7 @@ export const PlanView: React.FC = () => {
                     value={billDraft.amount}
                     onChange={(e) => setBillDraft({ ...billDraft, amount: e.target.value })}
                     placeholder="0"
-                    className={`${inputClass} font-mono`}
+                    className={`${inputClass} tabular-nums`}
                   />
                 </Field>
                 <Field label={t('due_day')}>
@@ -805,7 +800,7 @@ export const PlanView: React.FC = () => {
                     max={31}
                     value={billDraft.day}
                     onChange={(e) => setBillDraft({ ...billDraft, day: e.target.value })}
-                    className={`${inputClass} font-mono`}
+                    className={`${inputClass} tabular-nums`}
                   />
                 </Field>
               </div>
@@ -820,7 +815,7 @@ export const PlanView: React.FC = () => {
                         size="sm"
                         active={active}
                         accent={cat.color}
-                        icon={<CategoryIcon name={cat.icon} size={10} color={active ? '#fff' : cat.color} />}
+                        icon={<CategoryIcon name={cat.icon} size={10} color={active ? '#17172b' : cat.color} />}
                         onClick={() => setBillDraft({ ...billDraft, categoryId: cat.id })}
                       >
                         {getLocalizedCategoryName(cat.name, language)}
@@ -851,7 +846,7 @@ export const PlanView: React.FC = () => {
                 </div>
               </div>
               {selectedBillCategory && (
-                <p className="text-[10px] text-faint">
+                <p className="text-xs text-faint">
                   {t('saving_for')}: {getLocalizedCategoryName(selectedBillCategory.name, language)}
                 </p>
               )}
@@ -868,12 +863,12 @@ export const PlanView: React.FC = () => {
                   value={contributeDraft}
                   onChange={(e) => setContributeDraft(e.target.value)}
                   placeholder="0"
-                  className={`${inputClass} font-mono`}
+                  className={`${inputClass} tabular-nums`}
                   autoFocus
                 />
               </Field>
               <div className="flex flex-wrap gap-2">
-                {[10, 25, 50, 100].map((amount) => (
+                {contributeSteps.map((amount) => (
                   <Chip
                     key={amount}
                     size="sm"
@@ -886,7 +881,7 @@ export const PlanView: React.FC = () => {
                   </Chip>
                 ))}
               </div>
-              <p className="text-[10px] text-faint">
+              <p className="text-xs text-faint">
                 {goals.find((g) => g.id === contributeGoalId)?.name}
               </p>
             </>

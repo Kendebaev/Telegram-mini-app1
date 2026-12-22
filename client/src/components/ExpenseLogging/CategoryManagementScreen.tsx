@@ -133,7 +133,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
               setIsCreating(true);
               setDeleteConfirmId(null);
             }}
-            className="pressable flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line-strong py-2.5 text-[11px] font-bold text-accent"
+            className="pressable flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line-strong py-2.5 text-[13px] font-bold text-accent"
           >
             <Plus size={14} />
             {activeTab === 'expense' ? t('new_expense_cat') : t('new_income_cat')}
@@ -152,7 +152,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
             >
               <Surface tone="inset" className="space-y-3 p-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-ink">
+                  <span className="text-[13px] font-bold text-ink">
                     {activeTab === 'expense' ? t('new_expense_cat') : t('new_income_cat')}
                   </span>
                   <button
@@ -170,7 +170,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                   value={newName}
                   onChange={(event) => setNewName(event.target.value)}
                   placeholder={t('cat_name_placeholder')}
-                  className="h-10 w-full rounded-xl border border-line bg-panel-solid px-3 text-[12px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
+                  className="h-10 w-full rounded-xl border border-line bg-panel-solid px-3 text-[13px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
                   autoFocus
                 />
 
@@ -233,7 +233,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                   <button
                     type="button"
                     onClick={() => setIsCreating(false)}
-                    className="pressable flex-1 rounded-xl border border-line bg-panel-solid py-2.5 text-[10px] font-bold text-muted"
+                    className="pressable flex-1 rounded-xl border border-line bg-panel-solid py-2.5 text-xs font-bold text-muted"
                   >
                     {t('cancel')}
                   </button>
@@ -241,7 +241,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                     type="button"
                     onClick={() => void handleCreate()}
                     disabled={!newName.trim()}
-                    className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-[10px] font-bold text-white disabled:opacity-40"
+                    className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-xs font-bold text-white disabled:opacity-40"
                   >
                     <Plus size={12} />
                     {t('add_category_btn')}
@@ -267,10 +267,10 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                   <div className="flex min-w-0 items-center gap-3">
                     <IconTile icon={cat.icon} color={cat.color} size={36} iconSize={16} />
                     <div className="min-w-0">
-                      <div className="truncate text-[12px] font-semibold text-ink">
+                      <div className="truncate text-[13px] font-semibold text-ink">
                         {getLocalizedCategoryName(cat.name, language)}
                       </div>
-                      <div className="text-[9px] font-medium text-faint">
+                      <div className="text-xs font-medium text-faint">
                         {cat.is_custom ? t('custom_cat_badge') : t('standard_cat_badge')}
                       </div>
                     </div>
@@ -300,7 +300,7 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                       className="overflow-hidden"
                     >
                       <div className="space-y-2 border-t border-line bg-coral-soft px-3.5 py-2.5">
-                        <div className="text-[10px] leading-relaxed text-muted">
+                        <div className="text-xs leading-relaxed text-muted">
                           {t('delete_cat_modal_desc')}{' '}
                           <strong className="text-ink">{otherName}</strong>.
                         </div>
@@ -308,14 +308,14 @@ export const CategoryManagementScreen: React.FC<CategoryManagementScreenProps> =
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(null)}
-                            className="pressable flex-1 rounded-lg border border-line bg-panel-solid py-1.5 text-[10px] font-bold text-muted"
+                            className="pressable flex-1 rounded-lg border border-line bg-panel-solid py-1.5 text-xs font-bold text-muted"
                           >
                             {t('cancel')}
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleDelete(cat.id)}
-                            className="pressable flex-1 rounded-lg bg-coral py-1.5 text-[10px] font-bold text-white"
+                            className="pressable flex-1 rounded-lg bg-coral py-1.5 text-xs font-bold text-white"
                           >
                             {t('confirm_delete_btn')}
                           </button>

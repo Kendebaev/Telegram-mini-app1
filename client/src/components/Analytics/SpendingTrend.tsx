@@ -82,7 +82,7 @@ export function SpendingTrend({ month }: { month: Date }) {
       <div className="my-5 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs text-muted">{t('total_period')}</p>
-          <p className="mt-1 font-num text-[30px] font-semibold leading-tight">
+          <p className="mt-1 font-num text-[32px] font-extrabold leading-tight">
             {formatAmount(total)}
           </p>
         </div>
@@ -130,7 +130,7 @@ export function SpendingTrend({ month }: { month: Date }) {
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <ComposedChart
               data={points}
-              margin={{ top: 12, right: 8, bottom: 0, left: -14 }}
+              margin={{ top: 12, right: 8, bottom: 0, left: 0 }}
               accessibilityLayer
             >
               <defs>
@@ -155,14 +155,14 @@ export function SpendingTrend({ month }: { month: Date }) {
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: 'var(--faint)', fontSize: 10 }}
+                tick={{ fill: 'var(--faint)', fontSize: 11 }}
                 tickFormatter={(value) =>
                   new Intl.NumberFormat(locale, {
                     notation: 'compact',
                     maximumFractionDigits: 1,
                   }).format(value)
                 }
-                width={52}
+                width={58}
               />
               <Tooltip
                 cursor={{
@@ -224,7 +224,7 @@ export function SpendingTrend({ month }: { month: Date }) {
           <p className="text-sm">{t('no_entries_period')}</p>
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-muted">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
         <div className="flex gap-4">
           <span className="flex items-center gap-1.5">
             <i className="h-0.5 w-3 bg-accent" />
@@ -272,7 +272,7 @@ export function SpendingTrend({ month }: { month: Date }) {
         </div>
       )}
       {period !== 'week' && (
-        <p className="mt-3 text-[11px] leading-relaxed text-faint">
+        <p className="mt-3 text-[13px] leading-relaxed text-faint">
           {t('matching_days_hint')}
         </p>
       )}

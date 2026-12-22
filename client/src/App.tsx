@@ -4,7 +4,8 @@ import { TelegramProvider } from './context/TelegramContext';
 import { Header } from './components/Navigation/Header';
 import { BottomNav } from './components/Navigation/BottomNav';
 import { MockTelegramDevBar } from './components/Navigation/MockTelegramDevBar';
-import { AuroraBackground } from './components/ui/AuroraBackground';
+import { BalanceSheet } from './components/Balance/BalanceSheet';
+import { ThemeSheet } from './components/Theme/ThemeSheet';
 import { ToastHost } from './components/ui/ToastHost';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { HistoryView } from './components/History/HistoryView';
@@ -46,11 +47,10 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-hidden text-ink">
-      <AuroraBackground />
       <MockTelegramDevBar />
       <Header />
 
-      <main className="app-main relative z-10 mx-auto w-full max-w-md flex-1 px-5 pb-32 pt-4">
+      <main className="app-main relative z-10 mx-auto w-full max-w-md flex-1 px-5 pb-36 pt-3">
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 10 }}
@@ -70,6 +70,8 @@ const MainLayout: React.FC = () => {
       <AddTransactionScreen />
       <CategoryManagementScreen open={isManageCategoriesOpen} onClose={closeManageCategories} />
       <TransactionDetailSheet />
+      <BalanceSheet />
+      <ThemeSheet />
       <ToastHost />
     </div>
   );

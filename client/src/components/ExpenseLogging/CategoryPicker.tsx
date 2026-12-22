@@ -1,10 +1,11 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Settings2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Plus } from 'lucide-react';
 import { useCategoryStore } from '../../stores/categoryStore';
 import { useTranslation } from '../../stores/settingsStore';
+import { useTransactionStore } from '../../stores/transactionStore';
+import { categoriesByUse } from '../../utils/finance';
 import { getLocalizedCategoryName } from '../../utils/translations';
-import { CategoryIcon } from '../glass/CategoryIcon';
+import { IconTile } from '../ui/IconTile';
 import { useTelegram } from '../../context/TelegramContext';
 import type { TransactionType } from '../../types/models';
 
@@ -12,7 +13,7 @@ interface CategoryPickerProps {
   selectedCategoryId: string | null;
   onSelectCategory: (id: string) => void;
   type: TransactionType;
-  onOpenManageCategories: () => void;
+  onOpenManageCategories?: () => void;
 }
 
 export const CategoryPicker: React.FC<CategoryPickerProps> = ({
@@ -21,80 +22,68 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
   type,
   onOpenManageCategories,
 }) => {
-  const { getCategoriesByType } = useCategoryStore();
+  const allCategories = useCategoryStore((s) => s.categories);
+  const transactions = useTransactionStore((s) => s.transactions);
   const { t, language } = useTranslation();
   const { haptic } = useTelegram();
 
-  const categories = getCategoriesByType(type);
+  // Most used first, so the usual choice needs no scrolling
+  const categories = useMemo(
+    () => categoriesByUse(allCategories, transactions, type),
+    [allCategories, transactions, type],
+  );
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selectedCategoryId]);
+  const tile = 'flex w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-[20px] px-1 py-2';
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <p className="eyebrow">{t('categories')}</p>
-        <button
-          type="button"
-          onClick={() => {
-            haptic.impact('light');
-            onOpenManageCategories();
-          }}
-          className="flex items-center gap-1 text-[10px] font-bold text-accent"
-        >
-          <Settings2 size={12} />
-          {t('manage')}
-        </button>
-      </div>
-
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
-        {categories.map((cat) => {
-          const isSelected = selectedCategoryId === cat.id;
-          return (
-            <motion.button
-              key={cat.id}
-              type="button"
-              aria-pressed={isSelected}
-              whileTap={{ scale: 0.94 }}
-              onClick={() => {
-                haptic.selection();
-                onSelectCategory(cat.id);
-              }}
-              className={`flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl border px-1.5 py-2 transition-colors ${
-                isSelected
-                  ? 'border-transparent bg-panel-solid shadow-panel'
-                  : 'border-line bg-panel-inset'
+    <div
+      className="no-scrollbar -mx-5 flex gap-1 overflow-x-auto px-4"
+      role="group"
+      aria-label={t('categories')}
+    >
+      {categories.map((cat) => {
+        const selected = selectedCategoryId === cat.id;
+        return (
+          <button
+            key={cat.id}
+            type="button"
+            aria-pressed={selected}
+            ref={selected ? selectedRef : undefined}
+            onClick={() => {
+              haptic.selection();
+              onSelectCategory(cat.id);
+            }}
+            className={`${tile} transition-colors`}
+            style={
+              selected
+                ? { backgroundColor: `color-mix(in srgb, ${cat.color} 30%, var(--panel-strong))` }
+                : undefined
+            }
+          >
+            <IconTile icon={cat.icon} color={cat.color} size={48} />
+            <span
+              className={`w-full truncate text-center text-xs ${
+                selected ? 'font-bold text-ink' : 'font-medium text-muted'
               }`}
-              style={isSelected ? { boxShadow: `0 0 0 1.5px ${cat.color}, 0 10px 24px -16px ${cat.color}` } : undefined}
             >
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-xl"
-                style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
-              >
-                <CategoryIcon name={cat.icon} size={18} color={cat.color} />
-              </span>
-              <span
-                className={`w-full truncate text-center text-[9px] leading-tight ${
-                  isSelected ? 'font-bold text-ink' : 'font-medium text-muted'
-                }`}
-              >
-                {getLocalizedCategoryName(cat.name, language)}
-              </span>
-            </motion.button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => {
-            haptic.impact('light');
-            onOpenManageCategories();
-          }}
-          className="flex w-[4.4rem] shrink-0 flex-col items-center gap-1 rounded-2xl border border-dashed border-line-strong bg-transparent px-1.5 py-2 text-faint"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-line-strong">
-            <Settings2 size={16} />
+              {getLocalizedCategoryName(cat.name, language)}
+            </span>
+          </button>
+        );
+      })}
+      {onOpenManageCategories && (
+        <button type="button" onClick={onOpenManageCategories} className={tile}>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-inset text-ink">
+            <Plus size={22} />
           </span>
-          <span className="text-[9px] font-medium leading-tight">{t('new_category')}</span>
+          <span className="w-full truncate text-center text-xs font-medium text-muted">
+            {t('manage')}
+          </span>
         </button>
-      </div>
+      )}
     </div>
   );
 };
