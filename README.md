@@ -4,15 +4,17 @@ A high-performance, mobile-first Telegram Mini App for personal expense tracking
 
 ---
 
-## November 2026 interface update
+## Interface overview
 
-Vault now uses a quieter forest/graphite palette with mint accents, a matching light theme, larger financial figures, readable Russian/English typography, and an accessible bottom navigation bar.
+The top of every screen is a sky: blue with a sun by day, violet with a moon at night. The sun and the moon are a coin in the user's currency.
 
-- Interactive income/expense chart: 7 days, selected month, or 6 months; previous-period comparison; exact values in a table. Unfinished months use matching elapsed days.
-- Tap a category, calendar day, or spending tag to open the matching transactions. The dashboard and analytics share the selected month.
-- Persistent balance visibility preference, clearer budget progress, and correct overspending labels. A suggested budget requires saving before it becomes active.
-- Dialogs stay above navigation, lock background scrolling, support Escape, and keep keyboard focus inside. Entry forms select a default category when opened.
-- Only the supported category icons are bundled; animated background layers were removed. Existing transaction APIs and database schema are unchanged.
+- **Three themes: System, Day, Night.** Choose with the button in the header or in Settings, or tap the coin to flip between day and night. New users start on System, which follows Telegram or the device.
+- **Editable balance.** Tap the balance (or use Settings) to type the whole amount or step it up and down. By default only the starting point moves and the history stays as it is; a switch can record the difference as an income or expense instead.
+- **Fast entry.** The home screen lists the most used expense categories; one tap opens the keypad with that category chosen. Date, payment method, note and tags are on the same screen, and "+" saves and starts the next entry.
+- **Streak.** Days in a row with at least one entry, plus the current week.
+- Interactive income/expense chart: 7 days, selected month, or 6 months, compared with the previous period. Unfinished months use matching elapsed days.
+- Tap a category, a month total, a calendar day, or a tag to open the matching transactions.
+- The Onest typeface is bundled, so no request goes to Google Fonts.
 
 Budgets, savings goals and recurring bills retain their existing **device-local storage**. This update does not add cross-device synchronization for planning data. Browser simulator controls are available only in development at `/?dev`.
 

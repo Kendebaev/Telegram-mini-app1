@@ -149,18 +149,18 @@ export function CategoryBreakdown({
                   onClick={() => openCategory(item.id)}
                   aria-label={`${getLocalizedCategoryName(item.name, language)} · ${formatAmount(item.amount)} · ${t('category_drilldown')}`}
                 >
-                  <IconTile icon={item.icon} color={item.color} size={38} />
+                  <IconTile icon={item.icon} color={item.color} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium">
+                      <span className="truncate text-[15px] font-medium">
                         {getLocalizedCategoryName(item.name, language)}
                       </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">
+                      <span className="shrink-0 text-[15px] font-bold tabular-nums">
                         {formatAmount(item.amount)}
                       </span>
                     </span>
                     <span className="mt-2 flex items-center gap-3">
-                      <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-panel-inset">
+                      <span className="block h-2 flex-1 overflow-hidden rounded-full bg-panel-inset">
                         <span
                           className="block h-full rounded-full"
                           style={{
@@ -169,7 +169,7 @@ export function CategoryBreakdown({
                           }}
                         />
                       </span>
-                      <span className="w-8 text-right text-[11px] text-muted">
+                      <span className="w-9 text-right text-[13px] text-muted">
                         {Math.round(item.share)}%
                       </span>
                     </span>

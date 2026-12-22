@@ -27,7 +27,6 @@ import {
   startOfMonth,
 } from '../../utils/finance';
 import { Surface } from '../ui/Surface';
-import { MonthSwitcher } from '../ui/MonthSwitcher';
 import { SpendingTrend } from './SpendingTrend';
 import { CategoryBreakdown } from './CategoryBreakdown';
 
@@ -36,7 +35,6 @@ export function AnalyticsView() {
   const formatAmount = useSettingsStore((s) => s.formatAmount);
   const transactions = useTransactionStore((s) => s.transactions);
   const month = useUIStore((s) => s.viewMonth);
-  const setMonth = useUIStore((s) => s.setViewMonth);
   const locale = language === 'ru' ? 'ru-RU' : 'en-US';
   const totals = useMemo(
     () => monthlyTotals(transactions, month),
@@ -66,14 +64,6 @@ export function AnalyticsView() {
   };
   return (
     <div className="space-y-6">
-      <div className="page-heading">
-        <p className="eyebrow">{t('analytics')}</p>
-        <h1>{t('analytics_title')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('analytics_description')}</p>
-      </div>
-      <div className="flex justify-end">
-        <MonthSwitcher value={month} onChange={setMonth} language={language} />
-      </div>
       <div className="grid grid-cols-2 gap-3">
         <Surface className="metric-card">
           <span className="metric-icon bg-accent-soft text-accent">
@@ -182,7 +172,7 @@ export function AnalyticsView() {
         </p>
         <div className="mt-5 grid grid-cols-7 gap-1.5">
           {weekdays.map((day, i) => (
-            <span key={i} className="pb-2 text-center text-[11px] text-muted">
+            <span key={i} className="pb-2 text-center text-xs text-muted">
               {day}
             </span>
           ))}
@@ -211,7 +201,7 @@ export function AnalyticsView() {
             </button>
           ))}
         </div>
-        <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] text-muted">
+        <div className="mt-4 flex items-center justify-end gap-1.5 text-xs text-muted">
           <span>{t('less')}</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span
@@ -236,7 +226,7 @@ export function AnalyticsView() {
               <button
                 key={tag.tag}
                 type="button"
-                className="rounded-xl border border-line bg-panel-inset px-3 py-2 text-left"
+                className="rounded-2xl bg-panel-inset px-4 py-2.5 text-left"
                 onClick={() => {
                   const ui = useUIStore.getState();
                   ui.resetFilters();
@@ -260,10 +250,6 @@ export function AnalyticsView() {
           </div>
         </Surface>
       )}
-      <p className="brand-footer">
-        <span className="brand-dot" />
-        Vault · {t('brand_caption')}
-      </p>
     </div>
   );
 }

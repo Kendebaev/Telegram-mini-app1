@@ -9,10 +9,9 @@ import {
   FolderTree,
   Hash,
   Languages,
-  Moon,
+  Pencil,
   Plus,
   Search,
-  Smartphone,
   Sun,
   Trash2,
   Wallet,
@@ -32,7 +31,8 @@ import { useToastStore } from '../../stores/toastStore';
 import { Sheet } from '../ui/Sheet';
 import { Surface } from '../ui/Surface';
 import { formatCategoryCount } from '../../utils/translations';
-import { Segmented } from '../ui/Segmented';
+import { ThemePicker } from '../Theme/ThemePicker';
+import { totalsOf } from '../../utils/finance';
 import { exportTransactionsToCSV, exportDataToJSON } from '../../utils/export';
 
 interface SettingsModalProps {
@@ -54,18 +54,18 @@ const SectionTitle: React.FC<SectionTitleProps> = ({
   iconClass = 'bg-accent-soft text-accent',
 }) => (
   <div className="flex items-center gap-2.5">
-    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
+    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${iconClass}`}>
       {icon}
     </div>
     <div className="min-w-0">
-      <span className="block text-[11px] font-bold text-ink">{title}</span>
-      {subtitle && <span className="block truncate text-[10px] text-muted">{subtitle}</span>}
+      <span className="block text-[15px] font-bold text-ink">{title}</span>
+      {subtitle && <span className="block text-[13px] leading-snug text-muted">{subtitle}</span>}
     </div>
   </div>
 );
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { themeMode, setThemeMode, user, isInsideTelegram, haptic, backButton } = useTelegram();
+  const { user, isInsideTelegram, haptic, backButton } = useTelegram();
   const { currency, setCurrency, startingBalance, setStartingBalance, wipeData, formatAmount } =
     useSettingsStore();
   const { t, language, setLanguage } = useTranslation();
@@ -73,7 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     useTransactionStore();
   const { categories } = useCategoryStore();
   const resetPlan = usePlanStore((s) => s.resetPlan);
-  const { openManageCategories } = useUIStore();
+  const { openManageCategories, setBalanceOpen } = useUIStore();
   const showToast = useToastStore((s) => s.show);
 
   const [currencySearch, setCurrencySearch] = useState('');
@@ -202,27 +202,60 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 {user.first_name} {user.last_name || ''}
               </span>
               {isInsideTelegram && (
-                <span className="shrink-0 rounded-full border border-line bg-mint-soft px-1.5 py-0.5 text-[9px] font-bold text-mint">
+                <span className="shrink-0 rounded-full border border-line bg-mint-soft px-1.5 py-0.5 text-xs font-bold text-mint">
                   {t('verified')}
                 </span>
               )}
             </div>
-            <div className="mt-0.5 truncate text-[10px] font-medium text-muted">
+            <div className="mt-0.5 truncate text-xs font-medium text-muted">
               {user.username ? `@${user.username}` : `ID: ${user.id}`}
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <div className="font-num text-[12px] font-semibold text-ink">
+            <div className="font-num text-[13px] font-semibold text-ink">
               {formatAmount(startingBalance)}
             </div>
-            <div className="text-[9px] font-medium text-faint">{t('starting_balance')}</div>
+            <div className="text-xs font-medium text-faint">{t('starting_balance')}</div>
           </div>
         </Surface>
 
-        {/* Language */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        {/* Theme */}
+        <Surface tone="inset" className="space-y-3 p-4">
           <SectionTitle
-            icon={<Languages size={15} />}
+            icon={<Sun size={18} />}
+            title={t('theme_title')}
+            subtitle={t('theme_sub')}
+            iconClass="bg-gold-soft text-gold"
+          />
+          <ThemePicker />
+        </Surface>
+
+        {/* Whole balance */}
+        <button
+          type="button"
+          onClick={() => {
+            haptic.selection();
+            setBalanceOpen(true);
+          }}
+          className="pressable flex w-full items-center gap-3 rounded-[20px] bg-sun p-4 text-left text-sun-ink"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm">{t('my_balance')}</span>
+            <span className="block truncate text-2xl font-extrabold tracking-tight">
+              {formatAmount(startingBalance + totalsOf(transactions).net)}
+            </span>
+            <span className="block text-[13px]">{t('whole_balance_hint')}</span>
+          </span>
+          <span className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-sun-ink px-4 text-sm font-bold text-sun">
+            <Pencil size={15} />
+            {t('edit')}
+          </span>
+        </button>
+
+        {/* Language */}
+        <Surface tone="inset" className="space-y-2.5 p-4">
+          <SectionTitle
+            icon={<Languages size={18} />}
             title={t('language')}
             subtitle={t('language_description')}
             iconClass="bg-accent-soft text-accent"
@@ -250,10 +283,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <span className="flex items-center gap-2">
                     <span className="text-sm">{option.flag}</span>
                     <span>
-                      <span className={`block text-[11px] font-bold ${active ? 'text-accent' : 'text-ink'}`}>
+                      <span className={`block text-[13px] font-bold ${active ? 'text-accent' : 'text-ink'}`}>
                         {option.label}
                       </span>
-                      <span className="block text-[9px] font-medium text-faint">{option.short}</span>
+                      <span className="block text-xs font-medium text-faint">{option.short}</span>
                     </span>
                   </span>
                   {active && <Check size={13} className="shrink-0 text-accent" />}
@@ -263,34 +296,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
         </Surface>
 
-        {/* Appearance */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
-          <SectionTitle
-            icon={<Sun size={15} />}
-            title={t('appearance')}
-            subtitle={t('theme_liquid')}
-            iconClass="bg-gold-soft text-gold"
-          />
-          <Segmented
-            value={themeMode}
-            onChange={(value) => {
-              haptic.selection();
-              setThemeMode(value);
-            }}
-            options={[
-              { value: 'dark', label: t('dark'), icon: <Moon size={12} /> },
-              { value: 'light', label: t('light'), icon: <Sun size={12} /> },
-              { value: 'system', label: t('system'), icon: <Smartphone size={12} /> },
-            ]}
-            size="sm"
-            ariaLabel={t('theme')}
-          />
-        </Surface>
-
         {/* Currency */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        <Surface tone="inset" className="space-y-2.5 p-4">
           <SectionTitle
-            icon={<Coins size={15} />}
+            icon={<Coins size={18} />}
             title={t('active_currency')}
             subtitle={t('currency_description')}
             iconClass="bg-mint-soft text-mint"
@@ -306,7 +315,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               value={currencySearch}
               onChange={(event) => setCurrencySearch(event.target.value)}
               placeholder={t('search_currency_placeholder')}
-              className="h-9 w-full rounded-xl border border-line bg-panel-solid pl-8 pr-3 text-[11px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
+              className="h-11 w-full rounded-xl border border-line bg-panel-solid pl-8 pr-3 text-[13px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
             />
           </div>
 
@@ -330,10 +339,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="text-[13px]">{config.flag}</span>
                     <span className="min-w-0">
-                      <span className={`block text-[10px] font-bold ${active ? 'text-accent' : 'text-ink'}`}>
+                      <span className={`block text-xs font-bold ${active ? 'text-accent' : 'text-ink'}`}>
                         {config.code}
                       </span>
-                      <span className="block truncate text-[9px] text-faint">{config.name}</span>
+                      <span className="block truncate text-xs text-faint">{config.name}</span>
                     </span>
                   </span>
                   {active && <Check size={12} className="shrink-0 text-accent" />}
@@ -341,7 +350,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               );
             })}
             {filteredCurrencies.length === 0 && (
-              <div className="col-span-2 py-3 text-center text-[10px] text-faint">
+              <div className="col-span-2 py-3 text-center text-xs text-faint">
                 {t('no_results')}
               </div>
             )}
@@ -349,10 +358,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Surface>
 
         {/* Starting balance */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        <Surface tone="inset" className="space-y-2.5 p-4">
           <div className="flex items-center justify-between gap-3">
             <SectionTitle
-              icon={<Wallet size={15} />}
+              icon={<Wallet size={18} />}
               title={t('starting_balance')}
               subtitle={t('baseline_desc')}
               iconClass="bg-gold-soft text-gold"
@@ -368,7 +377,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   setIsEditingBalance(true);
                 }
               }}
-              className={`pressable shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold ${
+              className={`pressable shrink-0 rounded-full min-h-10 px-4 text-[13px] font-bold ${
                 isEditingBalance
                   ? 'bg-accent text-white'
                   : 'bg-panel-solid text-accent'
@@ -388,7 +397,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 className="flex items-center gap-2"
               >
                 <div className="relative flex-1">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-faint">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-bold text-faint">
                     {useSettingsStore.getState().currencyConfig.symbol}
                   </span>
                   <input
@@ -434,18 +443,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           className="pressable flex w-full items-center justify-between gap-3 rounded-[20px] border border-line bg-panel-inset p-3.5 text-left"
         >
           <SectionTitle
-            icon={<FolderTree size={15} />}
+            icon={<FolderTree size={18} />}
             title={t('category_management')}
             subtitle={formatCategoryCount(categories.length, language)}
             iconClass="bg-accent-soft text-accent"
           />
-          <span className="shrink-0 text-[10px] font-bold text-accent">{t('configure')}</span>
+          <span className="shrink-0 text-xs font-bold text-accent">{t('configure')}</span>
         </button>
 
         {/* Hashtags */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        <Surface tone="inset" className="space-y-2.5 p-4">
           <SectionTitle
-            icon={<Hash size={15} />}
+            icon={<Hash size={18} />}
             title={t('suggested_hashtags')}
             subtitle={t('suggested_hashtags_sub')}
             iconClass="bg-accent-soft text-accent"
@@ -453,7 +462,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           <form onSubmit={handleAddHashtag} className="flex gap-2">
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-faint">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-bold text-faint">
                 #
               </span>
               <input
@@ -461,13 +470,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 value={newHashtagInput}
                 onChange={(event) => setNewHashtagInput(event.target.value)}
                 placeholder={t('new_tag_placeholder')}
-                className="h-9 w-full rounded-xl border border-line bg-panel-solid pl-7 pr-3 text-[11px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
+                className="h-11 w-full rounded-xl border border-line bg-panel-solid pl-7 pr-3 text-[13px] font-medium text-ink placeholder:text-faint outline-none focus:border-accent"
               />
             </div>
             <button
               type="submit"
               disabled={!newHashtagInput.trim()}
-              className="pressable flex h-9 items-center gap-1 rounded-xl bg-accent px-3 text-[10px] font-bold text-white disabled:opacity-40"
+              className="pressable flex h-11 items-center gap-1 rounded-xl bg-accent px-3 text-xs font-bold text-white disabled:opacity-40"
             >
               <Plus size={12} />
               {t('add')}
@@ -476,21 +485,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           <div className="no-scrollbar flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
             {hashtagSuggestions.length === 0 ? (
-              <span className="py-1 text-[10px] italic text-faint">{t('no_tags_yet')}</span>
+              <span className="py-1 text-xs italic text-faint">{t('no_tags_yet')}</span>
             ) : (
               hashtagSuggestions.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel-solid px-2.5 py-1 text-[10px] font-semibold text-ink-soft"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel-solid px-3 text-[13px] font-semibold text-ink-soft"
                 >
                   #{tag}
                   <button
                     type="button"
                     onClick={() => void handleRemoveHashtag(tag)}
                     aria-label={`Remove #${tag}`}
-                    className="pressable flex h-4 w-4 items-center justify-center rounded-full text-faint hover:text-coral"
+                    className="pressable -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-coral"
                   >
-                    <X size={10} />
+                    <X size={14} />
                   </button>
                 </span>
               ))
@@ -499,9 +508,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Surface>
 
         {/* Export */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        <Surface tone="inset" className="space-y-2.5 p-4">
           <SectionTitle
-            icon={<Download size={15} />}
+            icon={<Download size={18} />}
             title={t('export_backup')}
             subtitle={t('export_sub')}
             iconClass="bg-mint-soft text-mint"
@@ -510,7 +519,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={handleExportCSV}
-              className="pressable flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel-solid py-2.5 text-[10px] font-bold text-ink"
+              className="pressable flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel-solid min-h-11 text-[13px] font-bold text-ink"
             >
               <FileSpreadsheet size={13} className="text-mint" />
               {t('export_csv')}
@@ -518,7 +527,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={handleExportJSON}
-              className="pressable flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel-solid py-2.5 text-[10px] font-bold text-ink"
+              className="pressable flex items-center justify-center gap-1.5 rounded-xl border border-line bg-panel-solid min-h-11 text-[13px] font-bold text-ink"
             >
               <Download size={13} className="text-accent" />
               {t('export_json')}
@@ -527,9 +536,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Surface>
 
         {/* Danger zone */}
-        <Surface tone="inset" className="space-y-2.5 p-3.5">
+        <Surface tone="inset" className="space-y-2.5 p-4">
           <SectionTitle
-            icon={<AlertTriangle size={15} />}
+            icon={<AlertTriangle size={18} />}
             title={t('danger_zone')}
             subtitle={t('danger_sub')}
             iconClass="bg-coral-soft text-coral"
@@ -544,8 +553,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 className="overflow-hidden"
               >
                 <div className="rounded-xl border border-line bg-coral-soft p-3">
-                  <div className="text-[11px] font-bold text-coral">{t('reset_modal_title')}</div>
-                  <p className="mt-1 text-[10px] leading-relaxed text-muted">
+                  <div className="text-[13px] font-bold text-coral">{t('reset_modal_title')}</div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
                     {t('reset_modal_desc')}
                   </p>
                 </div>
@@ -558,7 +567,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <button
                 type="button"
                 onClick={() => setIsConfirmingReset(false)}
-                className="pressable flex-1 rounded-xl border border-line bg-panel-solid py-2.5 text-[10px] font-bold text-muted"
+                className="pressable flex-1 rounded-xl border border-line bg-panel-solid min-h-11 text-[13px] font-bold text-muted"
               >
                 {t('cancel')}
               </button>
@@ -566,7 +575,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={() => void handleReset()}
-              className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-[10px] font-bold ${
+              className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl min-h-11 text-[13px] font-bold ${
                 isConfirmingReset
                   ? 'bg-coral text-white'
                   : 'border border-line bg-panel-solid text-coral'
@@ -578,7 +587,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
         </Surface>
 
-        <p className="pt-1 text-center text-[9px] font-semibold uppercase tracking-[0.16em] text-faint">
+        <p className="pt-1 text-center text-xs text-faint">
           {t('build_version')}
         </p>
       </div>

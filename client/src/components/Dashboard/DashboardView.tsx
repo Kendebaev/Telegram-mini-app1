@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowRight,
-  Eye,
-  EyeOff,
   Plus,
   Target,
   Wallet,
@@ -17,10 +15,12 @@ import { useTransactionStore } from '../../stores/transactionStore';
 import { useUIStore } from '../../stores/uiStore';
 import {
   budgetSnapshot,
+  dayKey,
+  endOfMonth,
   formatDayLabel,
   monthlyTotals,
   recentTemplates,
-  totalsOf,
+  startOfMonth,
   upcomingBills,
 } from '../../utils/finance';
 import { getLocalizedCategoryName } from '../../utils/translations';
@@ -29,6 +29,8 @@ import { MonthSwitcher } from '../ui/MonthSwitcher';
 import { SectionHeader } from '../ui/SectionHeader';
 import { Surface } from '../ui/Surface';
 import { EmptyState } from '../ui/EmptyState';
+import { QuickCategories } from './QuickCategories';
+import { StreakCard } from './StreakCard';
 import { SpendingTrend } from '../Analytics/SpendingTrend';
 import { CategoryBreakdown } from '../Analytics/CategoryBreakdown';
 
@@ -36,7 +38,7 @@ export function DashboardView() {
   const { haptic } = useTelegram();
   const transactions = useTransactionStore((s) => s.transactions);
   const categories = useCategoryStore((s) => s.categories);
-  const { startingBalance, formatAmount } = useSettingsStore();
+  const { formatAmount } = useSettingsStore();
   const { t, language } = useTranslation();
   const { monthlyBudget, goals, bills } = usePlanStore();
   const {
@@ -47,15 +49,11 @@ export function DashboardView() {
     viewMonth,
     setViewMonth,
   } = useUIStore();
-  const [hidden, setHidden] = useState(
-    () => localStorage.getItem('vault_balance_hidden') === 'true',
-  );
   const locale = language === 'ru' ? 'ru-RU' : 'en-US';
   const totals = useMemo(
     () => monthlyTotals(transactions, viewMonth),
     [transactions, viewMonth],
   );
-  const balance = startingBalance + totalsOf(transactions).net;
   const snapshot = budgetSnapshot(totals.expense, monthlyBudget, viewMonth);
   const templates = recentTemplates(transactions, 4);
   const upcoming = upcomingBills(bills)
@@ -68,105 +66,92 @@ export function DashboardView() {
         .slice(0, 4),
     [transactions],
   );
+  const openMonth = (type: 'income' | 'expense') => {
+    haptic.selection();
+    resetFilters();
+    const ui = useUIStore.getState();
+    ui.setFilterType(type);
+    ui.setFilterDateRange(dayKey(startOfMonth(viewMonth)), dayKey(endOfMonth(viewMonth)));
+    setActiveTab('history');
+  };
   const openPlan = () => {
     haptic.selection();
     setActiveTab('plan');
   };
 
   return (
-    <div className="dashboard-content space-y-6">
-      <div className="page-heading">
-        <p className="eyebrow">{t('overview_sub')}</p>
-        <h1>{t('overview_title')}</h1>
-      </div>
-      <section className="balance-card" aria-label={t('total_balance')}>
-        <div className="balance-art" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 text-sm text-hero-muted">
-            <Wallet size={15} />
-            <span>{t('total_balance')}</span>
-            <button
-              type="button"
-              className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-hero-muted hover:bg-white/10 hover:text-white"
-              aria-label={t(hidden ? 'show_balance' : 'hide_balance')}
-              aria-pressed={hidden}
-              onClick={() => {
-                setHidden(!hidden);
-                localStorage.setItem('vault_balance_hidden', String(!hidden));
-              }}
-            >
-              {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
+    <div className="space-y-8">
+      <QuickCategories />
+      {templates.length > 0 && (
+        <section>
+          <SectionHeader title={t('repeat_entry')} className="mb-3" />
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+            {templates.map((template) => {
+              const cat = categories.find((c) => c.id === template.category_id);
+              return (
+                <button
+                  key={template.id}
+                  type="button"
+                  className="quick-template"
+                  onClick={() =>
+                    openAddTransaction(template.type, undefined, template)
+                  }
+                >
+                  <IconTile
+                    icon={cat?.icon ?? 'Receipt'}
+                    color={cat?.color ?? '#34D399'}
+                    size={40}
+                  />
+                  <span className="min-w-0 text-left">
+                    <span className="block max-w-32 truncate text-sm font-semibold">
+                      {(template.note ?? '')
+                        .replace(/#[\p{L}\p{N}_-]+/gu, '')
+                        .trim() ||
+                        (cat
+                          ? getLocalizedCategoryName(cat.name, language)
+                          : t(template.type))}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] text-muted">
+                      {formatAmount(template.amount)}
+                    </span>
+                  </span>
+                  <Plus size={18} className="ml-1 text-faint" />
+                </button>
+              );
+            })}
           </div>
-          <p className="balance-value" aria-live="polite">
-            {hidden ? '••••••' : formatAmount(balance)}
-          </p>
-          <p className="mt-2 text-xs text-hero-muted">
-            {t('all_time_balance')}
-          </p>
-          <div className="mt-7 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              className="balance-action balance-action-primary"
-              onClick={() => {
-                haptic.impact('light');
-                openAddTransaction('expense');
-              }}
-            >
-              <ArrowUpRight size={18} />
-              {t('expense')}
-            </button>
-            <button
-              type="button"
-              className="balance-action"
-              onClick={() => {
-                haptic.impact('light');
-                openAddTransaction('income');
-              }}
-            >
-              <ArrowDownLeft size={18} />
-              {t('income')}
-            </button>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
+      <StreakCard />
       <section aria-label={t('month_summary')}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-muted">
-            {t('monthly_overview')}
-          </h2>
-          <MonthSwitcher
-            value={viewMonth}
-            onChange={setViewMonth}
-            language={language}
-          />
+        <div className="mb-3 flex justify-center">
+          <MonthSwitcher value={viewMonth} onChange={setViewMonth} language={language} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Surface className="metric-card">
-            <span className="metric-icon bg-mint-soft text-mint">
-              <ArrowDownLeft size={18} />
-            </span>
-            <p className="mt-3 text-xs text-muted">{t('income')}</p>
-            <p className="mt-1 font-num text-xl font-semibold">
-              {formatAmount(totals.income)}
-            </p>
-          </Surface>
-          <Surface className="metric-card">
-            <span className="metric-icon bg-coral-soft text-coral">
-              <ArrowUpRight size={18} />
-            </span>
-            <p className="mt-3 text-xs text-muted">{t('expenses')}</p>
-            <p className="mt-1 font-num text-xl font-semibold">
-              {formatAmount(totals.expense)}
-            </p>
-          </Surface>
+          {(['income', 'expense'] as const).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => openMonth(type)}
+              className={`metric-card pressable rounded-[26px] text-left ${type === 'income' ? 'bg-mint-soft' : 'bg-coral-soft'}`}
+            >
+              <span
+                className={`flex items-center gap-1.5 text-[15px] font-semibold ${type === 'income' ? 'text-mint' : 'text-coral'}`}
+              >
+                {type === 'income' ? (
+                  <ArrowDownLeft size={18} strokeWidth={2.6} />
+                ) : (
+                  <ArrowUpRight size={18} strokeWidth={2.6} />
+                )}
+                {t(type === 'income' ? 'income' : 'expenses')}
+              </span>
+              <span className="mt-2 block font-num font-extrabold text-ink">
+                {formatAmount(totals[type])}
+              </span>
+            </button>
+          ))}
         </div>
       </section>
-      <SpendingTrend month={viewMonth} />
       <Surface className="budget-card">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -187,9 +172,9 @@ export function DashboardView() {
         {monthlyBudget > 0 ? (
           <>
             <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-num text-2xl font-semibold">
+              <p className="font-num text-[28px] font-extrabold">
                 {formatAmount(Math.abs(snapshot.remaining))}
-                <span className="ml-2 font-sans text-xs font-normal text-muted">
+                <span className="ml-2 font-sans text-[13px] font-normal text-muted">
                   {t(
                     snapshot.remaining < 0
                       ? 'budget_exceeded'
@@ -198,7 +183,7 @@ export function DashboardView() {
                 </span>
               </p>
               <span
-                className={`text-xs font-semibold ${snapshot.progress >= 1 ? 'text-coral' : 'text-muted'}`}
+                className={`text-[13px] font-semibold ${snapshot.progress >= 1 ? 'text-coral' : 'text-muted'}`}
               >
                 {Math.round(snapshot.progress * 100)}%
               </span>
@@ -225,7 +210,7 @@ export function DashboardView() {
                 }}
               />
             </div>
-            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted">
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-[13px] text-muted">
               <span>
                 {t('spent_label')} {formatAmount(totals.expense)} /{' '}
                 {formatAmount(monthlyBudget)}
@@ -253,84 +238,6 @@ export function DashboardView() {
           </div>
         )}
       </Surface>
-      <CategoryBreakdown month={viewMonth} compact />
-      {templates.length > 0 && (
-        <section>
-          <SectionHeader title={t('quick_entry')} className="mb-3" />
-          <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {templates.map((template) => {
-              const cat = categories.find((c) => c.id === template.category_id);
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  className="quick-template"
-                  onClick={() =>
-                    openAddTransaction(template.type, undefined, template)
-                  }
-                >
-                  <IconTile
-                    icon={cat?.icon ?? 'Receipt'}
-                    color={cat?.color ?? '#25977b'}
-                    size={32}
-                  />
-                  <span className="min-w-0 text-left">
-                    <span className="block max-w-32 truncate text-xs font-medium">
-                      {(template.note ?? '')
-                        .replace(/#[\p{L}\p{N}_-]+/gu, '')
-                        .trim() ||
-                        (cat
-                          ? getLocalizedCategoryName(cat.name, language)
-                          : t(template.type))}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted">
-                      {formatAmount(template.amount)}
-                    </span>
-                  </span>
-                  <Plus size={14} className="ml-1 text-faint" />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-      {goals.length > 0 && (
-        <section>
-          <SectionHeader
-            title={t('goals')}
-            actionLabel={t('view_plan')}
-            onAction={openPlan}
-            className="mb-3"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            {goals.slice(0, 2).map((goal) => (
-              <button
-                key={goal.id}
-                type="button"
-                onClick={openPlan}
-                className="panel p-4 text-left"
-              >
-                <IconTile icon={goal.icon} color={goal.color} size={36} />
-                <p className="mt-3 truncate text-sm font-semibold">
-                  {goal.name}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {formatAmount(goal.saved)} / {formatAmount(goal.target)}
-                </p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-panel-inset">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, (goal.saved / goal.target) * 100)}%`,
-                      background: goal.color,
-                    }}
-                  />
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
       {upcoming.length > 0 && (
         <section>
           <SectionHeader
@@ -410,19 +317,19 @@ export function DashboardView() {
                   >
                     <IconTile
                       icon={cat?.icon ?? 'Receipt'}
-                      color={cat?.color ?? '#25977b'}
-                      size={42}
+                      color={cat?.color ?? '#94A3B8'}
+                      size={46}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="block truncate text-[15px] font-semibold">
                         {title}
                       </span>
-                      <span className="mt-1 block truncate text-xs text-muted">
+                      <span className="mt-1 block truncate text-[13px] text-muted">
                         {name} · {formatDayLabel(tx.date, locale)}
                       </span>
                     </span>
                     <span
-                      className={`shrink-0 text-sm font-semibold tabular-nums ${tx.type === 'income' ? 'text-mint' : 'text-ink'}`}
+                      className={`shrink-0 text-[15px] font-bold tabular-nums ${tx.type === 'income' ? 'text-mint' : 'text-ink'}`}
                     >
                       {formatAmount(
                         tx.type === 'expense' ? -tx.amount : tx.amount,
@@ -436,10 +343,45 @@ export function DashboardView() {
           )}
         </Surface>
       </section>
-      <p className="brand-footer">
-        <span className="brand-dot" />
-        Vault · {t('brand_caption')}
-      </p>
+      <CategoryBreakdown month={viewMonth} compact />
+      <SpendingTrend month={viewMonth} />
+      {goals.length > 0 && (
+        <section>
+          <SectionHeader
+            title={t('goals')}
+            actionLabel={t('view_plan')}
+            onAction={openPlan}
+            className="mb-3"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            {goals.slice(0, 2).map((goal) => (
+              <button
+                key={goal.id}
+                type="button"
+                onClick={openPlan}
+                className="panel p-4 text-left"
+              >
+                <IconTile icon={goal.icon} color={goal.color} size={36} />
+                <p className="mt-3 truncate text-sm font-semibold">
+                  {goal.name}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  {formatAmount(goal.saved)} / {formatAmount(goal.target)}
+                </p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-panel-inset">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min(100, (goal.saved / goal.target) * 100)}%`,
+                      background: goal.color,
+                    }}
+                  />
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

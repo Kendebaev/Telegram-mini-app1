@@ -7,7 +7,6 @@ import {
   CalendarDays,
   CreditCard,
   Filter,
-  Plus,
   RotateCcw,
   Search,
   SearchX,
@@ -25,7 +24,7 @@ import { IconTile } from '../ui/IconTile';
 import { Segmented } from '../ui/Segmented';
 import { Surface } from '../ui/Surface';
 import { dayKey, groupByDay, totalsOf } from '../../utils/finance';
-import { formatCategoryCount, formatTransactionCount, getLocalizedCategoryName } from '../../utils/translations';
+import { getLocalizedCategoryName } from '../../utils/translations';
 import type { FilterState, Transaction } from '../../types/models';
 
 export const HistoryView: React.FC = () => {
@@ -37,7 +36,6 @@ export const HistoryView: React.FC = () => {
   const isLoading = useTransactionStore((s) => s.isLoading);
   const getFilteredTransactions = useTransactionStore((s) => s.getFilteredTransactions);
 
-  const categories = useCategoryStore((s) => s.categories);
   const getCategoryById = useCategoryStore((s) => s.getCategoryById);
   const getCategoriesByType = useCategoryStore((s) => s.getCategoriesByType);
 
@@ -50,7 +48,6 @@ export const HistoryView: React.FC = () => {
   const setFilterDateRange = useUIStore((s) => s.setFilterDateRange);
   const resetFilters = useUIStore((s) => s.resetFilters);
   const setSelectedTransaction = useUIStore((s) => s.setSelectedTransaction);
-  const openAddTransaction = useUIStore((s) => s.openAddTransaction);
 
   const [showFilters, setShowFilters] = useState(false);
 
@@ -103,30 +100,6 @@ export const HistoryView: React.FC = () => {
 
   return (
     <div className="space-y-4 pb-2">
-      {/* Title */}
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <div className="eyebrow">{t('activity')}</div>
-          <h1 className="mt-1 font-display text-[26px] font-semibold leading-none tracking-tight text-ink">
-            {t('all_activity')}
-          </h1>
-          <p className="mt-1.5 text-[11px] font-medium text-muted">
-            {formatTransactionCount(totals.count, language)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            haptic.impact('light');
-            openAddTransaction();
-          }}
-          aria-label={t('new_entry')}
-          className="pressable flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-white shadow-glow"
-        >
-          <Plus size={19} />
-        </button>
-      </div>
-
       {/* Search */}
       <div className="relative">
         <Search
@@ -138,7 +111,7 @@ export const HistoryView: React.FC = () => {
           value={filters.search}
           onChange={(event) => setFilterSearch(event.target.value)}
           placeholder={t('search_entries')}
-          className="h-11 w-full rounded-2xl border border-line bg-panel pl-10 pr-10 text-xs font-medium text-ink placeholder:text-faint outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft"
+          className="h-12 w-full rounded-2xl bg-panel pl-11 pr-11 font-medium text-ink placeholder:text-faint outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft"
         />
         {filters.search && (
           <button
@@ -177,7 +150,7 @@ export const HistoryView: React.FC = () => {
             key="notice"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex items-center gap-1.5 rounded-full border border-line bg-panel-inset px-3 py-2 text-[10px] font-medium text-muted"
+            className="flex items-center gap-1.5 rounded-full border border-line bg-panel-inset px-3 py-2 text-xs font-medium text-muted"
           >
             <SlidersHorizontal size={12} className="shrink-0 text-faint" />
             <span>{t('category_filter_notice')}</span>
@@ -293,7 +266,7 @@ export const HistoryView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="flex items-center gap-1 text-[10px] font-bold text-accent"
+                  className="flex items-center gap-1 text-xs font-bold text-accent"
                 >
                   <RotateCcw size={11} />
                   {t('clear_filters')}
@@ -301,7 +274,7 @@ export const HistoryView: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-0.5 text-[10px] font-semibold text-faint">
+                <span className="mr-0.5 text-xs font-semibold text-faint">
                   {t('filter_payment')}
                 </span>
                 <Chip
@@ -339,13 +312,13 @@ export const HistoryView: React.FC = () => {
               </div>
 
               <div>
-                <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-faint">
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-faint">
                   <CalendarDays size={11} />
                   {t('select_date_range')}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wider text-faint">
+                    <span className="mb-1 block text-xs font-semibold text-faint">
                       {t('start_date')}
                     </span>
                     <input
@@ -354,11 +327,11 @@ export const HistoryView: React.FC = () => {
                       onChange={(event) =>
                         setFilterDateRange(event.target.value || undefined, filters.endDate)
                       }
-                      className="w-full rounded-xl border border-line bg-panel-solid px-2.5 py-1.5 text-[11px] font-medium text-ink outline-none focus:border-accent"
+                      className="w-full rounded-xl border border-line bg-panel-solid px-2.5 py-1.5 text-[13px] font-medium text-ink outline-none focus:border-accent"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-[9px] font-semibold uppercase tracking-wider text-faint">
+                    <span className="mb-1 block text-xs font-semibold text-faint">
                       {t('end_date')}
                     </span>
                     <input
@@ -367,7 +340,7 @@ export const HistoryView: React.FC = () => {
                       onChange={(event) =>
                         setFilterDateRange(filters.startDate, event.target.value || undefined)
                       }
-                      className="w-full rounded-xl border border-line bg-panel-solid px-2.5 py-1.5 text-[11px] font-medium text-ink outline-none focus:border-accent"
+                      className="w-full rounded-xl border border-line bg-panel-solid px-2.5 py-1.5 text-[13px] font-medium text-ink outline-none focus:border-accent"
                     />
                   </label>
                 </div>
@@ -380,30 +353,30 @@ export const HistoryView: React.FC = () => {
       {/* Summary strip */}
       <Surface tone="inset" padded={false} className="grid grid-cols-3 divide-x divide-line overflow-hidden">
         <div className="px-3 py-2.5">
-          <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-faint">
+          <div className="flex items-center gap-1 text-xs font-bold text-faint">
             <ArrowDownLeft size={10} className="text-mint" />
             {t('income')}
           </div>
-          <div className="mt-1 truncate font-num text-[12px] font-semibold text-mint">
+          <div className="mt-1 truncate font-num text-[13px] font-semibold text-mint">
             {formatAmount(totals.income, true)}
           </div>
         </div>
         <div className="px-3 py-2.5">
-          <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-faint">
+          <div className="flex items-center gap-1 text-xs font-bold text-faint">
             <ArrowUpRight size={10} className="text-coral" />
             {t('expenses')}
           </div>
-          <div className="mt-1 truncate font-num text-[12px] font-semibold text-coral">
+          <div className="mt-1 truncate font-num text-[13px] font-semibold text-coral">
             {formatAmount(totals.expense)}
           </div>
         </div>
         <div className="px-3 py-2.5">
-          <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-faint">
+          <div className="flex items-center gap-1 text-xs font-bold text-faint">
             <SlidersHorizontal size={10} className="text-accent" />
             {t('net_day')}
           </div>
           <div
-            className={`mt-1 truncate font-num text-[12px] font-semibold ${
+            className={`mt-1 truncate font-num text-[13px] font-semibold ${
               totals.net >= 0 ? 'text-ink' : 'text-coral'
             }`}
           >
@@ -449,15 +422,15 @@ export const HistoryView: React.FC = () => {
             >
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold tracking-wide text-ink">
+                  <span className="text-base font-bold text-ink">
                     {dayTitle(group.date)}
                   </span>
-                  <span className="rounded-full bg-panel-inset px-1.5 py-0.5 text-[9px] font-bold text-faint">
+                  <span className="rounded-full bg-panel-inset px-1.5 py-0.5 text-xs font-bold text-faint">
                     {group.items.length}
                   </span>
                 </div>
                 <span
-                  className={`font-num text-[11px] font-semibold ${
+                  className={`font-num text-[13px] font-semibold ${
                     group.net >= 0 ? 'text-mint' : 'text-muted'
                   }`}
                 >
@@ -492,22 +465,21 @@ export const HistoryView: React.FC = () => {
                       <IconTile
                         icon={cat?.icon || (isIncome ? 'PlusCircle' : 'MoreHorizontal')}
                         color={cat?.color || (isIncome ? '#10B981' : '#94A3B8')}
-                        size={40}
-                        iconSize={18}
+                        size={46}
                       />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[12px] font-semibold text-ink">
+                          <span className="truncate text-[15px] font-semibold text-ink">
                             {catName}
                           </span>
                           {firstTag && (
-                            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold text-accent">
+                            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                               #{firstTag}
                             </span>
                           )}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-faint">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-faint">
                           <span className="shrink-0 tabular-nums">{timeLabel(tx.date)}</span>
                           {noteText && (
                             <>
@@ -520,14 +492,14 @@ export const HistoryView: React.FC = () => {
 
                       <div className="flex shrink-0 flex-col items-end gap-0.5 pl-1">
                         <span
-                          className={`font-num text-[13px] font-semibold ${
+                          className={`font-num text-[15px] font-bold ${
                             isIncome ? 'text-mint' : 'text-ink'
                           }`}
                         >
                           {isIncome ? '+' : '−'}
                           {formatAmount(tx.amount)}
                         </span>
-                        <span className="flex items-center gap-1 text-[9px] text-faint">
+                        <span className="flex items-center gap-1 text-xs text-faint">
                           {tx.payment_method === 'Cash' ? (
                             <Banknote size={10} />
                           ) : (
@@ -545,9 +517,6 @@ export const HistoryView: React.FC = () => {
         </div>
       )}
 
-      <p className="pt-1 text-center text-[9px] font-semibold uppercase tracking-[0.18em] text-faint">
-        {formatCategoryCount(categories.length, language)} · Vault
-      </p>
     </div>
   );
 };

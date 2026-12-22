@@ -25,6 +25,8 @@ interface UIState {
   isAddTransactionOpen: boolean;
   isManageCategoriesOpen: boolean;
   isSettingsOpen: boolean;
+  isBalanceOpen: boolean;
+  isThemeOpen: boolean;
   selectedTransactionForDetail: Transaction | null;
   editingTransaction: Transaction | null;
   preselectedTransactionType: TransactionType;
@@ -43,6 +45,8 @@ interface UIState {
   closeManageCategories: () => void;
   openSettings: () => void;
   closeSettings: () => void;
+  setBalanceOpen: (open: boolean) => void;
+  setThemeOpen: (open: boolean) => void;
   setSelectedTransaction: (tx: Transaction | null) => void;
   setFilterType: (type: 'all' | 'expense' | 'income') => void;
   setFilterCategory: (categoryId: string) => void;
@@ -61,6 +65,8 @@ export const useUIStore = create<UIState>((set) => ({
   isAddTransactionOpen: false,
   isManageCategoriesOpen: false,
   isSettingsOpen: false,
+  isBalanceOpen: false,
+  isThemeOpen: false,
   selectedTransactionForDetail: null,
   editingTransaction: null,
   preselectedTransactionType: 'expense',
@@ -91,6 +97,8 @@ export const useUIStore = create<UIState>((set) => ({
 
   openSettings: () => set({ isSettingsOpen: true }),
   closeSettings: () => set({ isSettingsOpen: false }),
+  setBalanceOpen: (isBalanceOpen) => set({ isBalanceOpen }),
+  setThemeOpen: (isThemeOpen) => set({ isThemeOpen }),
 
   setSelectedTransaction: (tx) => set({ selectedTransactionForDetail: tx }),
 

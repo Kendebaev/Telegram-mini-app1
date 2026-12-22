@@ -161,7 +161,7 @@ export const TransactionDetailSheet: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="relative mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+            <div className="relative mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-muted">
               <span className="truncate">
                 {getLocalizedCategoryName(
                   cat?.name || (isIncome ? 'Other Income' : 'Other Expense'),
@@ -174,7 +174,7 @@ export const TransactionDetailSheet: React.FC = () => {
           {/* Details */}
           <Surface tone="inset" className="divide-y divide-line p-0">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="flex items-center gap-2 text-[11px] font-medium text-muted">
+              <span className="flex items-center gap-2 text-[13px] font-medium text-muted">
                 <IconTile
                   icon={cat?.icon || 'HelpCircle'}
                   color={cat?.color}
@@ -183,7 +183,7 @@ export const TransactionDetailSheet: React.FC = () => {
                 />
                 {t('categories')}
               </span>
-              <span className="truncate text-[11px] font-bold text-ink">
+              <span className="truncate text-[13px] font-bold text-ink">
                 {getLocalizedCategoryName(
                   cat?.name || (isIncome ? 'Other Income' : 'Other Expense'),
                   language,
@@ -192,11 +192,11 @@ export const TransactionDetailSheet: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="flex items-center gap-2 text-[11px] font-medium text-muted">
+              <span className="flex items-center gap-2 text-[13px] font-medium text-muted">
                 <CalendarDays size={14} className="text-faint" />
                 {t('date_time')}
               </span>
-              <span className="text-right text-[11px] font-bold text-ink">
+              <span className="text-right text-[13px] font-bold text-ink">
                 {new Date(tx.date).toLocaleDateString(locale, {
                   day: 'numeric',
                   month: 'short',
@@ -207,7 +207,7 @@ export const TransactionDetailSheet: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="flex items-center gap-2 text-[11px] font-medium text-muted">
+              <span className="flex items-center gap-2 text-[13px] font-medium text-muted">
                 {tx.payment_method === 'Cash' ? (
                   <Banknote size={14} className="text-faint" />
                 ) : (
@@ -215,7 +215,7 @@ export const TransactionDetailSheet: React.FC = () => {
                 )}
                 {t('payment_method')}
               </span>
-              <span className="text-[11px] font-bold text-ink">
+              <span className="text-[13px] font-bold text-ink">
                 {tx.payment_method === 'Cash' ? t('cash') : t('card')}
               </span>
             </div>
@@ -224,7 +224,7 @@ export const TransactionDetailSheet: React.FC = () => {
           {tx.note && (
             <div className="space-y-1.5">
               <div className="eyebrow">{t('note_label')}</div>
-              <p className="rounded-2xl border border-line bg-panel-inset px-3.5 py-3 text-[11px] leading-relaxed text-ink-soft">
+              <p className="rounded-2xl border border-line bg-panel-inset px-3.5 py-3 text-[13px] leading-relaxed text-ink-soft">
                 {tx.note}
               </p>
             </div>
@@ -240,7 +240,7 @@ export const TransactionDetailSheet: React.FC = () => {
                 {tx.hashtags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-line bg-accent-soft px-2.5 py-1 text-[10px] font-bold text-accent"
+                    className="rounded-full border border-line bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
                   >
                     #{tag}
                   </span>

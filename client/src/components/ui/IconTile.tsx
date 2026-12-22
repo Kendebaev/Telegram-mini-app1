@@ -9,26 +9,23 @@ interface IconTileProps {
   className?: string;
 }
 
+/** Solid colour with a dark icon: vivid, and readable in both themes. */
 export const IconTile: React.FC<IconTileProps> = ({
   icon,
   color,
   size = 40,
-  iconSize = 18,
+  iconSize = Math.round(size * 0.46),
   className = '',
-}) => {
-  const tint = color && color.startsWith('#') ? `${color}20` : 'var(--accent-soft)';
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center ${className}`}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.34,
-        backgroundColor: tint,
-        color: color || 'var(--accent)',
-      }}
-    >
-      <CategoryIcon name={icon} size={iconSize} color={color} />
-    </div>
-  );
-};
+}) => (
+  <span
+    className={`flex shrink-0 items-center justify-center ${className}`}
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size * 0.34,
+      backgroundColor: color || 'var(--accent-soft)',
+    }}
+  >
+    <CategoryIcon name={icon} size={iconSize} color={color ? '#17172b' : 'var(--accent)'} />
+  </span>
+);

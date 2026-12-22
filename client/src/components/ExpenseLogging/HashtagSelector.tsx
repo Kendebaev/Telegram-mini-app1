@@ -1,5 +1,4 @@
 import React from 'react';
-import { Tag } from 'lucide-react';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useTranslation } from '../../stores/settingsStore';
 import { useTelegram } from '../../context/TelegramContext';
@@ -10,6 +9,7 @@ interface HashtagSelectorProps {
   onChangeNote: (note: string) => void;
   tags: string[];
   onChangeTags: (tags: string[]) => void;
+  onFocusChange?: (focused: boolean) => void;
 }
 
 export const HashtagSelector: React.FC<HashtagSelectorProps> = ({
@@ -17,6 +17,7 @@ export const HashtagSelector: React.FC<HashtagSelectorProps> = ({
   onChangeNote,
   tags,
   onChangeTags,
+  onFocusChange,
 }) => {
   const { hashtagSuggestions } = useTransactionStore();
   const { t } = useTranslation();
@@ -28,38 +29,33 @@ export const HashtagSelector: React.FC<HashtagSelectorProps> = ({
     onChangeTags(tags.includes(clean) ? tags.filter((x) => x !== clean) : [...tags, clean]);
   };
 
+  // Chosen tags first, then suggestions, in a single swipeable row
+  const visible = [...tags, ...hashtagSuggestions.filter((tag) => !tags.includes(tag)).slice(0, 10)];
+
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <input
         type="text"
         value={note}
         onChange={(e) => onChangeNote(e.target.value)}
-        placeholder={t('note_or_hashtag')}
-        className="w-full rounded-2xl border border-line bg-panel-inset px-3.5 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-accent/40 focus:outline-none"
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
+        enterKeyHint="done"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+        placeholder={t('note_short')}
+        aria-label={t('note_label')}
+        className="h-12 w-full rounded-2xl bg-panel-inset px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent"
       />
-
-      {tags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Tag size={12} className="text-accent" />
-          {tags.map((tag) => (
-            <Chip key={tag} size="sm" active accent="var(--accent)" onClick={() => toggleTag(tag)}>
-              #{tag} ×
-            </Chip>
-          ))}
-        </div>
-      )}
-
-      {hashtagSuggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-faint">
-            {t('suggested')}
-          </span>
-          {hashtagSuggestions.slice(0, 8).map((tag) => (
+      {visible.length > 0 && (
+        <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
+          {visible.map((tag) => (
             <Chip
               key={tag}
               size="sm"
               active={tags.includes(tag)}
-              accent="var(--accent)"
+              aria-pressed={tags.includes(tag)}
               onClick={() => toggleTag(tag)}
             >
               #{tag}

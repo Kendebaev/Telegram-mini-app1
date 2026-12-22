@@ -32,12 +32,14 @@ export const MonthSwitcher: React.FC<MonthSwitcherProps> = ({
   const label = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
     month: 'long',
     year: 'numeric',
-  }).format(value);
+  })
+    .format(value)
+    .replace(/\s*г\.$/, '');
 
   const isDark = tone === 'dark';
   const buttonClass = isDark
-    ? 'border-white/15 bg-white/10 text-white/70 hover:text-white'
-    : 'border-line bg-panel-inset text-muted hover:text-ink';
+    ? 'bg-white/20 text-white'
+    : 'bg-panel-inset text-ink';
   const labelClass = isDark ? 'text-white' : 'text-ink';
 
   return (
@@ -46,11 +48,11 @@ export const MonthSwitcher: React.FC<MonthSwitcherProps> = ({
         type="button"
         onClick={() => shift(-1)}
         aria-label={t('previous_month_button')}
-        className={`pressable flex h-10 w-10 items-center justify-center rounded-full border ${buttonClass}`}
+        className={`pressable flex h-11 w-11 items-center justify-center rounded-full ${buttonClass}`}
       >
-        <ChevronLeft size={15} />
+        <ChevronLeft size={18} />
       </button>
-      <span className={`min-w-[7.5rem] text-center text-xs font-medium capitalize tracking-tight ${labelClass}`}>
+      <span className={`inline-block min-w-[7.5rem] text-center text-sm font-semibold first-letter:uppercase tracking-tight ${labelClass}`}>
         {label}
       </span>
       <button
@@ -58,9 +60,9 @@ export const MonthSwitcher: React.FC<MonthSwitcherProps> = ({
         onClick={() => shift(1)}
         disabled={atCurrentMonth}
         aria-label={t('next_month_button')}
-        className={`pressable flex h-10 w-10 items-center justify-center rounded-full border disabled:opacity-30 ${buttonClass}`}
+        className={`pressable flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30 ${buttonClass}`}
       >
-        <ChevronRight size={15} />
+        <ChevronRight size={18} />
       </button>
     </div>
   );

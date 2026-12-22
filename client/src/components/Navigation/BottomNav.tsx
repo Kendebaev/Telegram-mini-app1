@@ -35,7 +35,7 @@ export function BottomNav() {
           }
         }}
       >
-        <Icon size={21} strokeWidth={activeTab === id ? 2 : 1.6} />
+        <Icon size={23} strokeWidth={activeTab === id ? 2.5 : 2} />
         <span>{t(label)}</span>
       </button>
     );
@@ -54,7 +54,7 @@ export function BottomNav() {
             openAddTransaction();
           }}
         >
-          <Plus size={25} strokeWidth={2} />
+          <Plus size={32} strokeWidth={2.8} />
         </button>
         {item(2)}
         {item(3)}

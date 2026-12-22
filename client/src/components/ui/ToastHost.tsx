@@ -13,8 +13,7 @@ export const ToastHost: React.FC = () => {
   }, [toast, dismiss]);
 
   const Icon = toast?.tone === 'error' ? AlertCircle : toast?.tone === 'success' ? CheckCircle2 : Sparkles;
-  const iconColor =
-    toast?.tone === 'error' ? 'var(--coral)' : toast?.tone === 'success' ? 'var(--mint)' : 'var(--accent-2)';
+  const iconColor = toast?.tone === 'error' ? 'text-[#ff8093] dark:text-[#cb2f4c]' : 'text-sun dark:text-[#1c55ee]';
 
   return (
     <AnimatePresence>
@@ -28,9 +27,9 @@ export const ToastHost: React.FC = () => {
           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
           className="pointer-events-none fixed inset-x-0 bottom-28 z-[90] mx-auto flex max-w-md justify-center px-4"
         >
-          <div className="flex items-center gap-2 rounded-full border border-line bg-panel-solid px-4 py-2.5 shadow-float backdrop-blur-xl">
-            <Icon size={15} style={{ color: iconColor }} />
-            <span className="text-[11px] font-semibold text-ink">{toast.message}</span>
+          <div className="flex items-center gap-2.5 rounded-full bg-ink px-5 py-3.5 shadow-float">
+            <Icon size={18} className={iconColor} />
+            <span className="text-sm font-semibold text-canvas">{toast.message}</span>
           </div>
         </motion.div>
       )}
